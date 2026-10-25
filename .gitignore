@@ -1,0 +1,18 @@
+# secrets - never commit these
+.env
+*.pem
+*.key
+*.crt
+secrets/
+
+# python
+__pycache__/
+venv/
+.venv/
+
+# node
+node_modules/
+
+# editor / os
+.vscode/
+.DS_Store
