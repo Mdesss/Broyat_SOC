@@ -1,17 +1,22 @@
 import requests
-from fastapi import FastAPI, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from fastapi.responses import JSONResponse
+from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+import auth
 import wazuh_client as wazuh
+from db import User, get_db, init_db
 
-# Strict patterns: names and IDs end up inside Wazuh API URLs,
-# so we only accept boring, safe characters.
-CLIENT_NAME = r"^[a-z0-9-]{1,40}$"
+CLIENT_NAME = auth.CLIENT_NAME
 AGENT_ID = r"^[0-9]{3,6}$"
 CATEGORY = r"^(threats|posture)$"
 
-app = FastAPI(title="Yeam Ops API", version="0.3.0")
+init_db()
+auth.secret()  # refuse to start if there is no signing secret
+
+app = FastAPI(title="Yeam Ops API", version="0.4.0")
 
 
 @app.exception_handler(requests.HTTPError)
@@ -32,12 +37,40 @@ def health():
     return {"status": "ok", "service": "yeam-ops"}
 
 
-@app.get("/agents")
+@app.post("/login")
+def login(
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
+    user = auth.authenticate(db, form.username, form.password)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return {
+        "access_token": auth.create_token(user.username),
+        "token_type": "bearer",
+        "role": user.role,
+    }
+
+
+@app.get("/me")
+def me(user: User = Depends(auth.current_user)):
+    return {
+        "username": user.username,
+        "role": user.role,
+        "clients": sorted(auth.allowed_clients(user)),
+    }
+
+
+@app.get("/agents", dependencies=[Depends(auth.admin_only)])
 def agents():
     return wazuh.list_agents()
 
 
-@app.get("/alerts")
+@app.get("/alerts", dependencies=[Depends(auth.admin_only)])
 def alerts(
     limit: int = Query(20, ge=1, le=100),
     min_level: int = Query(0, ge=0, le=15),
@@ -47,22 +80,29 @@ def alerts(
 
 
 @app.get("/clients")
-def clients():
-    return wazuh.list_clients()
+def clients(user: User = Depends(auth.current_user)):
+    items = wazuh.list_clients()
+    if user.role == "admin":
+        return items
+    allowed = auth.allowed_clients(user)
+    return [c for c in items if c["name"] in allowed]
 
 
-@app.post("/clients", status_code=201)
+@app.post("/clients", status_code=201, dependencies=[Depends(auth.admin_only)])
 def add_client(body: NewClient):
     wazuh.create_client(body.name)
     return {"created": body.name}
 
 
 @app.get("/clients/{name}/agents")
-def client_agents(name: str = Path(..., pattern=CLIENT_NAME)):
+def client_agents(name: str = Depends(auth.client_access)):
     return wazuh.client_agents(name)
 
 
-@app.put("/clients/{name}/agents/{agent_id}")
+@app.put(
+    "/clients/{name}/agents/{agent_id}",
+    dependencies=[Depends(auth.admin_only)],
+)
 def assign_agent(
     name: str = Path(..., pattern=CLIENT_NAME),
     agent_id: str = Path(..., pattern=AGENT_ID),
@@ -73,7 +113,7 @@ def assign_agent(
 
 @app.get("/clients/{name}/alerts")
 def client_alerts(
-    name: str = Path(..., pattern=CLIENT_NAME),
+    name: str = Depends(auth.client_access),
     limit: int = Query(20, ge=1, le=100),
     min_level: int = Query(0, ge=0, le=15),
     category: str | None = Query(None, pattern=CATEGORY),
