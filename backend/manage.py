@@ -57,6 +57,21 @@ def disable(a):
     print(f"Disabled '{a.username}'")
 
 
+def set_password(a):
+    pw = getpass.getpass("New password (min 12 characters): ")
+    if len(pw) < 12:
+        sys.exit("Password too short")
+    if pw != getpass.getpass("Repeat password: "):
+        sys.exit("Passwords do not match")
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(username=a.username).first()
+        if not u:
+            sys.exit("No such user")
+        u.password_hash = auth.hash_password(pw)
+        db.commit()
+    print(f"Password updated for '{a.username}'")
+
+
 if __name__ == "__main__":
     init_db()
     p = argparse.ArgumentParser(description="Yeam user management")
@@ -77,6 +92,10 @@ if __name__ == "__main__":
     d = sub.add_parser("disable")
     d.add_argument("username")
     d.set_defaults(fn=disable)
+
+    sp = sub.add_parser("set-password")
+    sp.add_argument("username")
+    sp.set_defaults(fn=set_password)
 
     args = p.parse_args()
     args.fn(args)
