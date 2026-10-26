@@ -133,3 +133,39 @@ def client_alerts(
 ):
     ids = [a["id"] for a in wazuh.client_agents(name)]
     return wazuh.latest_alerts(limit, agent_ids=ids, min_level=min_level, category=category)
+
+
+# ---- Dashboard (static files) ----
+import pathlib
+
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+
+
+@app.middleware("http")
+async def dashboard_headers(request, call_next):
+    resp = await call_next(request)
+    if request.url.path.startswith("/app"):
+        resp.headers["Content-Security-Policy"] = CSP
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/app/")
+
+
+app.mount(
+    "/app",
+    StaticFiles(directory=pathlib.Path(__file__).parent / "static", html=True),
+    name="app",
+)

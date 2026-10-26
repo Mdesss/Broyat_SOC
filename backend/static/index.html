@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yeam Ops</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Yeam <span>Ops</span></h1>
+  <div class="right">
+    <span id="who"></span>
+    <button id="lang" type="button"></button>
+    <button id="out" type="button" class="hide" data-i="logout"></button>
+  </div>
+</header>
+<main>
+  <section id="login-view">
+    <form id="login-form">
+      <h2 data-i="signin"></h2>
+      <label><span data-i="user"></span>
+        <input id="u" autocomplete="username" required maxlength="64"></label>
+      <label><span data-i="pass"></span>
+        <input id="p" type="password" autocomplete="current-password" required></label>
+      <button type="submit" data-i="go"></button>
+      <p id="err" class="err"></p>
+    </form>
+  </section>
+  <section id="app-view" class="hide">
+    <div class="bar">
+      <label><span data-i="client"></span> <select id="client"></select></label>
+      <label><span data-i="cat"></span>
+        <select id="cat">
+          <option value="threats" data-i="threats"></option>
+          <option value="posture" data-i="posture"></option>
+        </select></label>
+      <label><span data-i="lvl"></span>
+        <select id="lvl">
+          <option value="0" data-i="all"></option>
+          <option value="5" selected>5+</option>
+          <option value="7">7+</option>
+          <option value="10">10+</option>
+        </select></label>
+      <button id="refresh" type="button" data-i="refresh"></button>
+      <span id="status" class="muted"></span>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
+        <th data-i="desc"></th><th data-i="who2"></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" class="muted hide" data-i="none"></p>
+  </section>
+</main>
+</body>
+</html>
