@@ -15,6 +15,9 @@ ALERT_FIELDS = [
     "agent.id", "agent.name",
     "rule.id", "rule.level", "rule.description", "rule.groups", "rule.mitre.id",
     "data.sca.check.result", "data.sca.check.title",
+    "data.win.system.eventID", "data.win.system.message",
+    "data.win.eventdata.targetUserName", "data.win.eventdata.subjectUserName",
+    "data.win.eventdata.ipAddress", "data.win.eventdata.logonType",
 ]
 
 
@@ -67,6 +70,9 @@ def _slim(src):
     rule = src.get("rule", {})
     agent = src.get("agent", {})
     check = src.get("data", {}).get("sca", {}).get("check", {})
+    win = src.get("data", {}).get("win", {})
+    wsys = win.get("system", {})
+    wdata = win.get("eventdata", {})
     return {
         "id": src.get("id"),
         "time": src.get("timestamp"),
@@ -80,6 +86,12 @@ def _slim(src):
         "log": (src.get("full_log") or "")[:300],
         "check_result": check.get("result"),
         "check_title": check.get("title"),
+        "win_event_id": wsys.get("eventID"),
+        "win_message": (wsys.get("message") or "")[:300] or None,
+        "win_target_user": wdata.get("targetUserName"),
+        "win_subject_user": wdata.get("subjectUserName"),
+        "win_source_ip": wdata.get("ipAddress"),
+        "win_logon_type": wdata.get("logonType"),
     }
 
 
