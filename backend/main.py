@@ -1,11 +1,12 @@
 import requests
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 import auth
+import ratelimit
 import wazuh_client as wazuh
 from db import User, get_db, init_db
 
@@ -39,16 +40,28 @@ def health():
 
 @app.post("/login")
 def login(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
+    ukey = "u:" + form.username.lower()[:64]
+    ikey = "ip:" + (request.client.host if request.client else "unknown")
+    wait = ratelimit.retry_after(ukey, ikey)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed attempts. Try again later.",
+            headers={"Retry-After": str(wait)},
+        )
     user = auth.authenticate(db, form.username, form.password)
     if user is None:
+        ratelimit.record_failure(ukey, ikey)
         raise HTTPException(
             status_code=401,
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    ratelimit.clear(ukey)
     return {
         "access_token": auth.create_token(user.username),
         "token_type": "bearer",
