@@ -9,8 +9,9 @@ import wazuh_client as wazuh
 # so we only accept boring, safe characters.
 CLIENT_NAME = r"^[a-z0-9-]{1,40}$"
 AGENT_ID = r"^[0-9]{3,6}$"
+CATEGORY = r"^(threats|posture)$"
 
-app = FastAPI(title="Yeam Ops API", version="0.2.0")
+app = FastAPI(title="Yeam Ops API", version="0.3.0")
 
 
 @app.exception_handler(requests.HTTPError)
@@ -37,8 +38,12 @@ def agents():
 
 
 @app.get("/alerts")
-def alerts(limit: int = Query(20, ge=1, le=100)):
-    return wazuh.latest_alerts(limit)
+def alerts(
+    limit: int = Query(20, ge=1, le=100),
+    min_level: int = Query(0, ge=0, le=15),
+    category: str | None = Query(None, pattern=CATEGORY),
+):
+    return wazuh.latest_alerts(limit, min_level=min_level, category=category)
 
 
 @app.get("/clients")
@@ -70,6 +75,8 @@ def assign_agent(
 def client_alerts(
     name: str = Path(..., pattern=CLIENT_NAME),
     limit: int = Query(20, ge=1, le=100),
+    min_level: int = Query(0, ge=0, le=15),
+    category: str | None = Query(None, pattern=CATEGORY),
 ):
     ids = [a["id"] for a in wazuh.client_agents(name)]
-    return wazuh.latest_alerts(limit, agent_ids=ids)
+    return wazuh.latest_alerts(limit, agent_ids=ids, min_level=min_level, category=category)

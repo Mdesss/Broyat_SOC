@@ -9,6 +9,14 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 WAZUH_API = "https://localhost:55000"
 INDEXER = "https://localhost:9200"
 
+# Only fetch the fields a dashboard needs, not the whole alert document.
+ALERT_FIELDS = [
+    "id", "timestamp", "full_log",
+    "agent.id", "agent.name",
+    "rule.id", "rule.level", "rule.description", "rule.groups", "rule.mitre.id",
+    "data.sca.check.result", "data.sca.check.title",
+]
+
 
 def get_token():
     r = requests.post(
@@ -55,19 +63,46 @@ def assign_agent(agent_id, name):
     return _call("PUT", f"/agents/{agent_id}/group/{name}")
 
 
-def latest_alerts(n=5, agent_ids=None):
+def _slim(src):
+    rule = src.get("rule", {})
+    agent = src.get("agent", {})
+    check = src.get("data", {}).get("sca", {}).get("check", {})
+    return {
+        "id": src.get("id"),
+        "time": src.get("timestamp"),
+        "agent_id": agent.get("id"),
+        "agent": agent.get("name"),
+        "level": rule.get("level"),
+        "rule_id": rule.get("id"),
+        "description": rule.get("description"),
+        "groups": rule.get("groups", []),
+        "mitre": rule.get("mitre", {}).get("id", []),
+        "log": (src.get("full_log") or "")[:300],
+        "check_result": check.get("result"),
+        "check_title": check.get("title"),
+    }
+
+
+def latest_alerts(n=5, agent_ids=None, min_level=0, category=None):
     # A client with no agents must return nothing, never everything.
     if agent_ids is not None and not agent_ids:
         return []
-    query = (
-        {"match_all": {}}
-        if agent_ids is None
-        else {"terms": {"agent.id": agent_ids}}
-    )
+
+    filters, must_not = [], []
+    if agent_ids is not None:
+        filters.append({"terms": {"agent.id": agent_ids}})
+    if min_level:
+        filters.append({"range": {"rule.level": {"gte": min_level}}})
+    if category == "posture":
+        filters.append({"term": {"rule.groups": "sca"}})
+    elif category == "threats":
+        must_not.append({"term": {"rule.groups": "sca"}})
+
     body = {
         "size": n,
         "sort": [{"timestamp": {"order": "desc"}}],
-        "query": query,
+        "_source": ALERT_FIELDS,
+        "query": {"bool": {"filter": filters, "must_not": must_not}},
     }
     r = requests.post(
         f"{INDEXER}/wazuh-alerts-*/_search",
@@ -77,4 +112,4 @@ def latest_alerts(n=5, agent_ids=None):
         timeout=10,
     )
     r.raise_for_status()
-    return [h["_source"] for h in r.json()["hits"]["hits"]]
+    return [_slim(h["_source"]) for h in r.json()["hits"]["hits"]]
