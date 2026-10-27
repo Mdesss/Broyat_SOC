@@ -50,3 +50,28 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+from sqlalchemy import BigInteger, Float
+
+
+class TelegramLink(Base):
+    __tablename__ = "telegram_links"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+
+
+class LinkCode(Base):
+    __tablename__ = "link_codes"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires: Mapped[float] = mapped_column(Float)
+
+
+class KV(Base):
+    __tablename__ = "kv"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255))

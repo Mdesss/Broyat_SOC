@@ -174,3 +174,38 @@ CLIENT_SAFE = (
 
 def redact_for_client(alert):
     return {k: alert.get(k) for k in CLIENT_SAFE}
+
+
+def alerts_since(ts, min_level, n=50):
+    """New non-posture alerts after timestamp ts, oldest first."""
+    body = {
+        "size": n,
+        "sort": [{"@timestamp": {"order": "asc"}}],
+        "_source": ["@timestamp", "agent.id", "agent.name", "rule.level", "rule.description"],
+        "query": {"bool": {
+            "filter": [
+                {"range": {"@timestamp": {"gt": ts}}},
+                {"range": {"rule.level": {"gte": min_level}}},
+            ],
+            "must_not": [{"term": {"rule.groups": "sca"}}],
+        }},
+    }
+    r = requests.post(
+        f"{INDEXER}/wazuh-alerts-*/_search",
+        json=body,
+        auth=(os.environ["INDEXER_USER"], os.environ["INDEXER_PASSWORD"]),
+        verify=False,
+        timeout=10,
+    )
+    r.raise_for_status()
+    out = []
+    for h in r.json()["hits"]["hits"]:
+        s = h["_source"]
+        out.append({
+            "ts": s["@timestamp"],
+            "agent_id": s.get("agent", {}).get("id"),
+            "agent": s.get("agent", {}).get("name"),
+            "level": s.get("rule", {}).get("level", 0),
+            "description": s.get("rule", {}).get("description", ""),
+        })
+    return out
