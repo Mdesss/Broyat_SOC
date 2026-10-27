@@ -75,3 +75,17 @@ class KV(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(String(255))
+
+
+class LookupResult(Base):
+    __tablename__ = "lookup_results"
+
+    request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    client: Mapped[str] = mapped_column(String(40))
+    ip: Mapped[str] = mapped_column(String(45))
+    requested_by: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10))
+    created: Mapped[float] = mapped_column(Float)
+    score: Mapped[int | None] = mapped_column(nullable=True)
+    country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    reports: Mapped[int | None] = mapped_column(nullable=True)

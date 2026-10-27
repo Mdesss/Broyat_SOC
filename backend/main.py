@@ -199,3 +199,148 @@ def client_status(name: str = Depends(auth.client_access)):
         }
         for a in wazuh.client_agents(name)
     ]
+
+
+# ---- Respond (Shuffle) ----
+import ipaddress
+import logging
+import time
+import uuid
+from collections import defaultdict, deque
+
+import shuffle_client
+
+log = logging.getLogger("uvicorn.error")
+_recent_calls = defaultdict(deque)
+
+
+class HelloRequest(BaseModel):
+    client: str = Field(pattern=CLIENT_NAME)
+    ip: str = Field(max_length=45)
+
+
+def _responder_access(user, client):
+    if user.role == "client":
+        raise HTTPException(status_code=403, detail="Not allowed")
+    if user.role != "admin" and client not in auth.allowed_clients(user):
+        raise HTTPException(status_code=404, detail="Client not found")
+
+
+def _throttle(username, limit=10, window=60):
+    now = time.time()
+    q = _recent_calls[username]
+    while q and now - q[0] > window:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests, slow down")
+    q.append(now)
+
+
+@app.post("/respond/hello", status_code=202)
+def respond_hello(body: HelloRequest, user: User = Depends(auth.current_user)):
+    _responder_access(user, body.client)
+    try:
+        ip = ipaddress.ip_address(body.ip)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid IP address")
+    if not ip.is_global:
+        raise HTTPException(status_code=422, detail="Only public IP addresses are accepted")
+    _throttle(user.username)
+    request_id = str(uuid.uuid4())
+    try:
+        execution_id = shuffle_client.trigger("SHUFFLE_HELLO_WEBHOOK", {
+            "request_id": request_id,
+            "client": body.client,
+            "ip": str(ip),
+            "requested_by": user.username,
+        })
+    except shuffle_client.ShuffleError as e:
+        log.warning("shuffle trigger failed: %s", e)
+        raise HTTPException(status_code=502, detail="Could not reach the automation engine")
+    log.info("respond/hello user=%s client=%s ip=%s request=%s", user.username, body.client, ip, request_id)
+    return {"queued": True, "request_id": request_id, "execution_id": execution_id}
+
+
+# ---- Respond: IP reputation lookup (Shuffle round trip) ----
+import hmac
+import os
+
+from fastapi import Header
+
+from db import LookupResult
+
+
+class Callback(BaseModel):
+    request_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    score: int = Field(ge=0, le=100)
+    country: str | None = Field(default=None, pattern=r"^[A-Za-z]{2}$")
+    reports: int = Field(default=0, ge=0, le=1000000)
+
+
+@app.post("/respond/lookup", status_code=202)
+def respond_lookup(
+    body: HelloRequest,
+    user: User = Depends(auth.current_user),
+    db: Session = Depends(get_db),
+):
+    _responder_access(user, body.client)
+    try:
+        ip = ipaddress.ip_address(body.ip)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid IP address")
+    if not ip.is_global:
+        raise HTTPException(status_code=422, detail="Only public IP addresses are accepted")
+    _throttle(user.username)
+    request_id = str(uuid.uuid4())
+    row = LookupResult(
+        request_id=request_id, client=body.client, ip=str(ip),
+        requested_by=user.username, status="pending", created=time.time(),
+    )
+    db.add(row)
+    db.commit()
+    try:
+        shuffle_client.trigger("SHUFFLE_LOOKUP_WEBHOOK", {"request_id": request_id, "ip": str(ip)})
+    except shuffle_client.ShuffleError as e:
+        db.delete(row)
+        db.commit()
+        log.warning("shuffle lookup trigger failed: %s", e)
+        raise HTTPException(status_code=502, detail="Could not reach the automation engine")
+    log.info("respond/lookup user=%s client=%s ip=%s request=%s", user.username, body.client, ip, request_id)
+    return {"queued": True, "request_id": request_id}
+
+
+@app.get("/respond/lookup/{request_id}")
+def lookup_status(
+    request_id: str = Path(..., pattern=r"^[0-9a-f-]{36}$"),
+    user: User = Depends(auth.current_user),
+    db: Session = Depends(get_db),
+):
+    row = db.get(LookupResult, request_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    _responder_access(user, row.client)
+    return {
+        "request_id": row.request_id, "client": row.client, "ip": row.ip,
+        "status": row.status, "score": row.score,
+        "country": row.country, "reports": row.reports,
+    }
+
+
+@app.post("/respond/callback")
+def respond_callback(
+    body: Callback,
+    x_yeam_secret: str = Header(default=""),
+    db: Session = Depends(get_db),
+):
+    expected = os.environ.get("SHUFFLE_CALLBACK_SECRET", "")
+    if len(expected) < 32 or not hmac.compare_digest(x_yeam_secret.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    row = db.get(LookupResult, body.request_id)
+    if row is None or row.status != "pending" or time.time() - row.created > 600:
+        raise HTTPException(status_code=404, detail="Unknown or expired request")
+    row.status = "done"
+    row.score = body.score
+    row.country = body.country.upper() if body.country else None
+    row.reports = body.reports
+    db.commit()
+    return {"ok": True}
