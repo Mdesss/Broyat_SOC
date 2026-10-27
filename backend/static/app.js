@@ -80,6 +80,7 @@ async function start() {
     sel.appendChild(o);
   });
   $("who").textContent = me.username + " (" + me.role + ")";
+  document.body.classList.toggle("is-client", me.role === "client");
   $("login-view").classList.add("hide");
   $("app-view").classList.remove("hide");
   $("out").classList.remove("hide");
@@ -117,7 +118,7 @@ function render(alerts) {
     tr.appendChild(cell(a.agent));
     tr.appendChild(cell(a.description));
     const who = [a.win_subject_user, a.win_target_user].filter(Boolean).join(" → ");
-    tr.appendChild(cell(who));
+    tr.appendChild(cell(who, "col-who"));
     rows.appendChild(tr);
   });
 }

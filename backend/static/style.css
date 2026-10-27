@@ -34,3 +34,4 @@ h3 { margin:22px 0 8px; font-size:14px; color:var(--mut); font-weight:600; }
 table.small { margin-bottom:22px; }
 .dot { display:inline-block; width:9px; height:9px; border-radius:50%; }
 .dot.up { background:#3fb950; } .dot.down { background:#f85149; }
+.is-client .col-who { display:none; }

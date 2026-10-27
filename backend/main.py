@@ -13,6 +13,7 @@ from db import User, get_db, init_db
 CLIENT_NAME = auth.CLIENT_NAME
 AGENT_ID = r"^[0-9]{3,6}$"
 CATEGORY = r"^(threats|posture)$"
+CLIENT_MIN_LEVEL = 7  # the client role never sees alerts below this level
 
 init_db()
 auth.secret()  # refuse to start if there is no signing secret
@@ -130,9 +131,15 @@ def client_alerts(
     limit: int = Query(20, ge=1, le=100),
     min_level: int = Query(0, ge=0, le=15),
     category: str | None = Query(None, pattern=CATEGORY),
+    user: User = Depends(auth.current_user),
 ):
     ids = [a["id"] for a in wazuh.client_agents(name)]
-    return wazuh.latest_alerts(limit, agent_ids=ids, min_level=min_level, category=category)
+    if user.role == "client":
+        min_level = max(min_level, CLIENT_MIN_LEVEL)
+    alerts = wazuh.latest_alerts(limit, agent_ids=ids, min_level=min_level, category=category)
+    if user.role == "client":
+        alerts = [wazuh.redact_for_client(a) for a in alerts]
+    return alerts
 
 
 # ---- Dashboard (static files) ----

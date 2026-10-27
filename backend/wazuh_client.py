@@ -163,3 +163,14 @@ def alert_summary(agent_ids, hours=24):
     for k in ("critical", "high", "medium", "low"):
         out[k] = buckets.get(k, {}).get("doc_count", 0)
     return out
+
+
+# Allowlist, not blocklist: anything not listed here is hidden from the client role.
+CLIENT_SAFE = (
+    "id", "time", "agent", "level", "description",
+    "groups", "mitre", "check_result", "check_title",
+)
+
+
+def redact_for_client(alert):
+    return {k: alert.get(k) for k in CLIENT_SAFE}
