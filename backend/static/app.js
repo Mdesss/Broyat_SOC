@@ -6,14 +6,22 @@ const T = {
     all:"All", time:"Time", level:"Level", agent:"Agent", desc:"Description", who2:"Account",
     refresh:"Refresh", none:"No alerts", bad:"Incorrect username or password",
     locked:"Too many attempts. Try again later.", loadfail:"Could not load alerts",
-    noclient:"No clients available", updated:"Updated" },
+    noclient:"No clients available", updated:"Updated",
+    last24:"Last 24 hours", critical:"Critical (12+)", high:"High (9-11)", medium:"Medium (7-8)",
+    low:"Low (under 7)", machines:"Machines", status:"Status", seen:"Last seen", os:"System",
+    nomachines:"No machines", st_active:"Online", st_disconnected:"Offline",
+    st_never_connected:"Never connected", st_pending:"Pending" },
   km: { signin:"ចូលប្រើប្រាស់", user:"ឈ្មោះអ្នកប្រើប្រាស់", pass:"ពាក្យសម្ងាត់", go:"ចូល",
     logout:"ចាកចេញ", client:"អតិថិជន", cat:"ទិដ្ឋភាព", threats:"ការគំរាមកំហែង",
     posture:"ស្ថានភាពសុវត្ថិភាព", lvl:"កម្រិតអប្បបរមា", all:"ទាំងអស់", time:"ពេលវេលា",
     level:"កម្រិត", agent:"ភ្នាក់ងារ", desc:"ពិពណ៌នា", who2:"គណនី", refresh:"ផ្ទុកឡើងវិញ",
     none:"គ្មានការជូនដំណឹង", bad:"ឈ្មោះអ្នកប្រើប្រាស់ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ",
     locked:"ព្យាយាមច្រើនពេក សូមព្យាយាមម្តងទៀតពេលក្រោយ",
-    loadfail:"មិនអាចផ្ទុកការជូនដំណឹងបានទេ", noclient:"មិនមានអតិថិជនទេ", updated:"ធ្វើបច្ចុប្បន្នភាព" },
+    loadfail:"មិនអាចផ្ទុកការជូនដំណឹងបានទេ", noclient:"មិនមានអតិថិជនទេ", updated:"ធ្វើបច្ចុប្បន្នភាព",
+    last24:"២៤ ម៉ោងចុងក្រោយ", critical:"ធ្ងន់ធ្ងរខ្លាំង (12+)", high:"ខ្ពស់ (9-11)", medium:"មធ្យម (7-8)",
+    low:"ទាប (ក្រោម 7)", machines:"ម៉ាស៊ីន", status:"ស្ថានភាព", seen:"ឃើញចុងក្រោយ", os:"ប្រព័ន្ធ",
+    nomachines:"គ្មានម៉ាស៊ីន", st_active:"តភ្ជាប់", st_disconnected:"ដាច់ការតភ្ជាប់",
+    st_never_connected:"មិនទាន់តភ្ជាប់", st_pending:"កំពុងរង់ចាំ" },
 };
 
 let lang = "en", token = null, timer = null, lastStatus = null;
@@ -117,6 +125,8 @@ function render(alerts) {
 async function loadAlerts() {
   const c = $("client").value;
   if (!c) { render([]); setStatus("noclient"); return; }
+  loadSummary(c);
+  loadAgents(c);
   const q = new URLSearchParams({ limit: "50", min_level: $("lvl").value, category: $("cat").value });
   try {
     const r = await api("/clients/" + encodeURIComponent(c) + "/alerts?" + q);
@@ -126,9 +136,46 @@ async function loadAlerts() {
   } catch (e) { /* session expired: logout() already ran */ }
 }
 
+async function loadSummary(c) {
+  try {
+    const r = await api("/clients/" + encodeURIComponent(c) + "/summary?hours=24");
+    if (!r.ok) return;
+    const s = await r.json();
+    ["critical", "high", "medium", "low"].forEach((k) => { $("n-" + k).textContent = s[k]; });
+  } catch (e) { /* session expired: logout() already ran */ }
+}
+
+async function loadAgents(c) {
+  try {
+    const r = await api("/clients/" + encodeURIComponent(c) + "/status");
+    if (!r.ok) return;
+    const list = await r.json();
+    const body = $("agents");
+    body.replaceChildren();
+    $("no-agents").classList.toggle("hide", list.length > 0);
+    list.forEach((a) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(cell(a.name));
+      const st = document.createElement("td");
+      const dot = document.createElement("span");
+      dot.className = "dot " + (a.status === "active" ? "up" : "down");
+      st.appendChild(dot);
+      st.appendChild(document.createTextNode(" " + (t("st_" + a.status) || a.status)));
+      tr.appendChild(st);
+      tr.appendChild(cell(a.last_seen ? fixTime(a.last_seen) : "", "t"));
+      tr.appendChild(cell(a.os));
+      body.appendChild(tr);
+    });
+  } catch (e) { /* session expired: logout() already ran */ }
+}
+
 $("login-form").addEventListener("submit", login);
 $("out").addEventListener("click", logout);
 $("refresh").addEventListener("click", loadAlerts);
 ["client", "cat", "lvl"].forEach((id) => $(id).addEventListener("change", loadAlerts));
-$("lang").addEventListener("click", () => { lang = lang === "en" ? "km" : "en"; applyLang(); });
+$("lang").addEventListener("click", () => {
+  lang = lang === "en" ? "km" : "en";
+  applyLang();
+  if (token) loadAlerts();
+});
 applyLang();

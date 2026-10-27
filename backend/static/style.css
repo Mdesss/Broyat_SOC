@@ -24,3 +24,13 @@ td.t { white-space:nowrap; color:var(--mut); font-size:13px; }
 .lv { display:inline-block; min-width:28px; text-align:center; border-radius:5px;
   padding:1px 7px; font-weight:700; color:#0f1419; }
 .low { background:#6b7a8c; } .med { background:#e3b341; } .high { background:#f0883e; } .crit { background:#f85149; }
+h3 { margin:22px 0 8px; font-size:14px; color:var(--mut); font-weight:600; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.card { background:var(--card); border:1px solid var(--line); border-left-width:4px;
+  border-radius:8px; padding:12px 14px; display:grid; gap:2px; }
+.card b { font-size:28px; } .card span { color:var(--mut); font-size:13px; }
+.c-crit { border-left-color:#f85149; } .c-high { border-left-color:#f0883e; }
+.c-med { border-left-color:#e3b341; } .c-low { border-left-color:#6b7a8c; }
+table.small { margin-bottom:22px; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; }
+.dot.up { background:#3fb950; } .dot.down { background:#f85149; }

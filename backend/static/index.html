@@ -29,6 +29,21 @@
     </form>
   </section>
   <section id="app-view" class="hide">
+    <h3 data-i="last24"></h3>
+    <div class="cards">
+      <div class="card c-crit"><b id="n-critical">0</b><span data-i="critical"></span></div>
+      <div class="card c-high"><b id="n-high">0</b><span data-i="high"></span></div>
+      <div class="card c-med"><b id="n-medium">0</b><span data-i="medium"></span></div>
+      <div class="card c-low"><b id="n-low">0</b><span data-i="low"></span></div>
+    </div>
+    <h3 data-i="machines"></h3>
+    <table class="small">
+      <thead><tr>
+        <th data-i="agent"></th><th data-i="status"></th><th data-i="seen"></th><th data-i="os"></th>
+      </tr></thead>
+      <tbody id="agents"></tbody>
+    </table>
+    <p id="no-agents" class="muted hide" data-i="nomachines"></p>
     <div class="bar">
       <label><span data-i="client"></span> <select id="client"></select></label>
       <label><span data-i="cat"></span>

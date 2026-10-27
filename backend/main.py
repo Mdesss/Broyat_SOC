@@ -169,3 +169,26 @@ app.mount(
     StaticFiles(directory=pathlib.Path(__file__).parent / "static", html=True),
     name="app",
 )
+
+
+@app.get("/clients/{name}/summary")
+def client_summary(
+    name: str = Depends(auth.client_access),
+    hours: int = Query(24, ge=1, le=168),
+):
+    ids = [a["id"] for a in wazuh.client_agents(name)]
+    return wazuh.alert_summary(ids, hours)
+
+
+@app.get("/clients/{name}/status")
+def client_status(name: str = Depends(auth.client_access)):
+    return [
+        {
+            "id": a.get("id"),
+            "name": a.get("name"),
+            "status": a.get("status"),
+            "last_seen": a.get("lastKeepAlive"),
+            "os": (a.get("os") or {}).get("name"),
+        }
+        for a in wazuh.client_agents(name)
+    ]

@@ -125,3 +125,41 @@ def latest_alerts(n=5, agent_ids=None, min_level=0, category=None):
     )
     r.raise_for_status()
     return [_slim(h["_source"]) for h in r.json()["hits"]["hits"]]
+
+
+def alert_summary(agent_ids, hours=24):
+    out = {"critical": 0, "high": 0, "medium": 0, "low": 0, "hours": hours}
+    if not agent_ids:
+        return out
+    body = {
+        "size": 0,
+        "query": {"bool": {
+            "filter": [
+                {"terms": {"agent.id": agent_ids}},
+                {"range": {"@timestamp": {"gte": f"now-{hours}h"}}},
+            ],
+            "must_not": [{"term": {"rule.groups": "sca"}}],
+        }},
+        "aggs": {"bands": {"range": {
+            "field": "rule.level",
+            "keyed": True,
+            "ranges": [
+                {"key": "low", "to": 7},
+                {"key": "medium", "from": 7, "to": 9},
+                {"key": "high", "from": 9, "to": 12},
+                {"key": "critical", "from": 12},
+            ],
+        }}},
+    }
+    r = requests.post(
+        f"{INDEXER}/wazuh-alerts-*/_search",
+        json=body,
+        auth=(os.environ["INDEXER_USER"], os.environ["INDEXER_PASSWORD"]),
+        verify=False,
+        timeout=10,
+    )
+    r.raise_for_status()
+    buckets = r.json()["aggregations"]["bands"]["buckets"]
+    for k in ("critical", "high", "medium", "low"):
+        out[k] = buckets.get(k, {}).get("doc_count", 0)
+    return out
