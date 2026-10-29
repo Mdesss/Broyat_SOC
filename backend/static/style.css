@@ -35,3 +35,6 @@ table.small { margin-bottom:22px; }
 .dot { display:inline-block; width:9px; height:9px; border-radius:50%; }
 .dot.up { background:#3fb950; } .dot.down { background:#f85149; }
 .is-client .col-who { display:none; }
+#lookup-box { margin:18px 0 0; }
+#lookup-box input { width:170px; }
+.is-client #lookup-box { display:none; }

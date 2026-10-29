@@ -10,7 +10,11 @@ const T = {
     last24:"Last 24 hours", critical:"Critical (12+)", high:"High (9-11)", medium:"Medium (7-8)",
     low:"Low (under 7)", machines:"Machines", status:"Status", seen:"Last seen", os:"System",
     nomachines:"No machines", st_active:"Online", st_disconnected:"Offline",
-    st_never_connected:"Never connected", st_pending:"Pending" },
+    st_never_connected:"Never connected", st_pending:"Pending",
+    lookupip:"Check an IP address", check:"Check", checking:"Checking...",
+    risk_low:"Low risk", risk_sus:"Suspicious", risk_bad:"Known bad", reports:"reports",
+    lookup_fail:"Lookup failed", lookup_invalid:"Enter a public IP address",
+    lookup_slow:"Still waiting for a result" },
   km: { signin:"ចូលប្រើប្រាស់", user:"ឈ្មោះអ្នកប្រើប្រាស់", pass:"ពាក្យសម្ងាត់", go:"ចូល",
     logout:"ចាកចេញ", client:"អតិថិជន", cat:"ទិដ្ឋភាព", threats:"ការគំរាមកំហែង",
     posture:"ស្ថានភាពសុវត្ថិភាព", lvl:"កម្រិតអប្បបរមា", all:"ទាំងអស់", time:"ពេលវេលា",
@@ -21,7 +25,11 @@ const T = {
     last24:"២៤ ម៉ោងចុងក្រោយ", critical:"ធ្ងន់ធ្ងរខ្លាំង (12+)", high:"ខ្ពស់ (9-11)", medium:"មធ្យម (7-8)",
     low:"ទាប (ក្រោម 7)", machines:"ម៉ាស៊ីន", status:"ស្ថានភាព", seen:"ឃើញចុងក្រោយ", os:"ប្រព័ន្ធ",
     nomachines:"គ្មានម៉ាស៊ីន", st_active:"តភ្ជាប់", st_disconnected:"ដាច់ការតភ្ជាប់",
-    st_never_connected:"មិនទាន់តភ្ជាប់", st_pending:"កំពុងរង់ចាំ" },
+    st_never_connected:"មិនទាន់តភ្ជាប់", st_pending:"កំពុងរង់ចាំ",
+    lookupip:"ពិនិត្យអាសយដ្ឋាន IP", check:"ពិនិត្យ", checking:"កំពុងពិនិត្យ...",
+    risk_low:"ហានិភ័យទាប", risk_sus:"គួរឱ្យសង្ស័យ", risk_bad:"គ្រោះថ្នាក់ដែលស្គាល់", reports:"របាយការណ៍",
+    lookup_fail:"ការពិនិត្យបរាជ័យ", lookup_invalid:"សូមបញ្ចូលអាសយដ្ឋាន IP សាធារណៈ",
+    lookup_slow:"នៅតែកំពុងរង់ចាំលទ្ធផល" },
 };
 
 let lang = "en", token = null, timer = null, lastStatus = null;
@@ -170,6 +178,47 @@ async function loadAgents(c) {
   } catch (e) { /* session expired: logout() already ran */ }
 }
 
+function riskOf(score) { return score >= 75 ? "risk_bad" : score >= 25 ? "risk_sus" : "risk_low"; }
+
+async function lookupIp() {
+  const out = $("lookup-out");
+  const ip = $("ip").value.trim();
+  const c = $("client").value;
+  if (!ip || !c) { out.textContent = t("lookup_invalid"); return; }
+  out.textContent = t("checking");
+  $("lookup-go").disabled = true;
+  const auth = { Authorization: "Bearer " + token };
+  try {
+    const r = await fetch("/respond/lookup", {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ client: c, ip: ip }),
+    });
+    if (r.status === 401) { logout(); return; }
+    if (r.status === 422) { out.textContent = t("lookup_invalid"); return; }
+    if (!r.ok) { out.textContent = t("lookup_fail"); return; }
+    const id = (await r.json()).request_id;
+    for (let i = 0; i < 12; i++) {
+      await new Promise((res) => setTimeout(res, 2000));
+      const s = await fetch("/respond/lookup/" + encodeURIComponent(id), { headers: auth });
+      if (s.status === 401) { logout(); return; }
+      if (!s.ok) break;
+      const d = await s.json();
+      if (d.status === "done") {
+        out.textContent = ip + ": " + t(riskOf(d.score)) + " (" + d.score + "/100, "
+          + d.reports + " " + t("reports") + (d.country ? ", " + d.country : "") + ")";
+        return;
+      }
+    }
+    out.textContent = t("lookup_slow");
+  } catch (e) {
+    out.textContent = t("lookup_fail");
+  } finally {
+    $("lookup-go").disabled = false;
+  }
+}
+
+$("lookup-go").addEventListener("click", lookupIp);
 $("login-form").addEventListener("submit", login);
 $("out").addEventListener("click", logout);
 $("refresh").addEventListener("click", loadAlerts);
