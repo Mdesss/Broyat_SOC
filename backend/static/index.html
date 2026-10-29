@@ -6,6 +6,7 @@
 <title>Yeam Ops</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script src="pages.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -33,61 +34,116 @@
     </form>
   </div>
 </section>
-<section id="app-view" class="hide">
-  <div class="title-row">
-    <div><h1 data-i="overview"></h1><p class="muted" data-i="last24"></p></div>
-    <span id="status" class="muted"></span>
-  </div>
-  <div class="kpis">
-    <div class="card kpi k-crit"><span data-i="critical"></span><b id="n-critical">0</b></div>
-    <div class="card kpi k-high"><span data-i="high"></span><b id="n-high">0</b></div>
-    <div class="card kpi k-med"><span data-i="medium"></span><b id="n-medium">0</b></div>
-    <div class="card kpi k-low"><span data-i="low"></span><b id="n-low">0</b></div>
-  </div>
-  <div class="row2">
-    <div class="card"><h3 data-i="sevmix"></h3><div id="donut"></div></div>
-    <div class="card"><h3 data-i="perhour"></h3><div id="bars"></div>
-      <div class="axis"><span data-i="ago"></span><span data-i="now"></span></div></div>
-  </div>
-  <div class="row3">
+<div id="app-view" class="shell hide">
+  <nav class="side-nav" aria-label="Main">
+    <button id="nav-toggle" type="button" class="ghost nav-toggle" aria-label="Collapse"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <a href="#overview" data-page="overview" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i="nav_overview"></span></a>
+    <a href="#alerts" data-page="alerts"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 004 0"/></svg><span data-i="nav_alerts"></span></a>
+    <a href="#machines" data-page="machines"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i="nav_machines"></span></a>
+  </nav>
+  <div class="content">
+  <section id="page-overview" class="page on">
+    <div class="title-row">
+      <div><h1 data-i="overview"></h1><p class="muted" data-i="last24"></p></div>
+      <span id="status" class="muted"></span>
+    </div>
+    <div class="kpis">
+      <div class="card kpi k-crit"><span data-i="critical"></span><b id="n-critical">0</b></div>
+      <div class="card kpi k-high"><span data-i="high"></span><b id="n-high">0</b></div>
+      <div class="card kpi k-med"><span data-i="medium"></span><b id="n-medium">0</b></div>
+      <div class="card kpi k-low"><span data-i="low"></span><b id="n-low">0</b></div>
+    </div>
+    <div class="row2">
+      <div class="card"><h3 data-i="sevmix"></h3><div id="donut"></div></div>
+      <div class="card"><h3 data-i="perhour"></h3><div id="bars"></div>
+        <div class="axis"><span data-i="ago"></span><span data-i="now"></span></div></div>
+    </div>
+    <div class="row3">
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i="queue"></h3>
+          <div class="ctl">
+            <div class="seg">
+              <button type="button" data-cat="threats" class="on" data-i="threats"></button>
+              <button type="button" data-cat="posture" data-i="posture"></button>
+            </div>
+            <select id="lvl">
+              <option value="0" data-i="all"></option>
+              <option value="5" selected>5+</option>
+              <option value="7">7+</option>
+              <option value="10">10+</option>
+            </select>
+            <button id="refresh" type="button" data-i="refresh"></button>
+          </div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
+            <th data-i="desc"></th><th class="col-who" data-i="who2"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <p id="empty" class="muted hide" data-i="none"></p>
+      </div>
+      <div class="side">
+        <div class="card">
+          <div class="card-head"><h3 data-i="machines"></h3><span id="m-count" class="muted"></span></div>
+          <ul id="agents" class="list"></ul>
+          <p id="no-agents" class="muted hide" data-i="nomachines"></p>
+        </div>
+        <div id="lookup-box" class="card">
+          <h3 data-i="lookupip"></h3>
+          <div class="ctl"><input id="ip" maxlength="45" placeholder="8.8.8.8"><button id="lookup-go" type="button" class="primary" data-i="check"></button></div>
+          <div id="lookup-out"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="page-alerts" class="page">
+    <div class="title-row"><div><h1 data-i="pg_alerts"></h1><p class="muted" id="a-count"></p></div></div>
     <div class="card">
       <div class="card-head">
-        <h3 data-i="queue"></h3>
         <div class="ctl">
-          <div class="seg">
-            <button type="button" data-cat="threats" class="on" data-i="threats"></button>
-            <button type="button" data-cat="posture" data-i="posture"></button>
+          <div class="tabs">
+            <button type="button" data-acat="threats" class="on" data-i="threats"></button>
+            <button type="button" data-acat="posture" data-i="posture"></button>
           </div>
-          <select id="lvl">
+          <select id="a-lvl">
             <option value="0" data-i="all"></option>
             <option value="5" selected>5+</option>
             <option value="7">7+</option>
             <option value="10">10+</option>
           </select>
-          <button id="refresh" type="button" data-i="refresh"></button>
+          <input id="a-q" type="search" maxlength="60">
         </div>
+        <button id="a-refresh" type="button" data-i="refresh"></button>
       </div>
       <div class="scroll"><table>
         <thead><tr><th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
           <th data-i="desc"></th><th class="col-who" data-i="who2"></th></tr></thead>
-        <tbody id="rows"></tbody>
+        <tbody id="a-rows"></tbody>
       </table></div>
-      <p id="empty" class="muted hide" data-i="none"></p>
+      <p id="a-empty" class="muted hide" data-i="none"></p>
     </div>
-    <div class="side">
-      <div class="card">
-        <div class="card-head"><h3 data-i="machines"></h3><span id="m-count" class="muted"></span></div>
-        <ul id="agents" class="list"></ul>
-        <p id="no-agents" class="muted hide" data-i="nomachines"></p>
-      </div>
-      <div id="lookup-box" class="card">
-        <h3 data-i="lookupip"></h3>
-        <div class="ctl"><input id="ip" maxlength="45" placeholder="8.8.8.8"><button id="lookup-go" type="button" class="primary" data-i="check"></button></div>
-        <div id="lookup-out"></div>
-      </div>
+  </section>
+  <section id="page-machines" class="page">
+    <div class="title-row"><div><h1 data-i="pg_machines"></h1></div></div>
+    <div class="card">
+      <div class="scroll"><table>
+        <thead><tr><th data-i="agent"></th><th data-i="status"></th><th data-i="os"></th><th data-i="seen"></th></tr></thead>
+        <tbody id="m-rows"></tbody>
+      </table></div>
+      <p id="m-empty" class="muted hide" data-i="nomachines"></p>
     </div>
+  </section>
   </div>
-</section>
+</div>
 </main>
+<div id="scrim" class="scrim hide"></div>
+<aside id="drawer" class="drawer hide" role="dialog" aria-modal="true" aria-labelledby="d-title">
+  <div class="drawer-head">
+    <div><span id="d-pill" class="pill low"></span><h2 id="d-title"></h2></div>
+    <button id="d-close" type="button" class="ghost" aria-label="Close">✕</button>
+  </div>
+  <div id="d-body" class="drawer-body"></div>
+</aside>
 </body>
 </html>
