@@ -89,3 +89,15 @@ class LookupResult(Base):
     score: Mapped[int | None] = mapped_column(nullable=True)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     reports: Mapped[int | None] = mapped_column(nullable=True)
+
+
+class LookupDetail(Base):
+    __tablename__ = "lookup_details"
+
+    request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    isp: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    usage_type: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    domain: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    reporters: Mapped[int | None] = mapped_column(nullable=True)
+    last_reported: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    is_tor: Mapped[bool | None] = mapped_column(nullable=True)

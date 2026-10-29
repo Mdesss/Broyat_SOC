@@ -275,6 +275,12 @@ class Callback(BaseModel):
     score: int = Field(ge=0, le=100)
     country: str | None = Field(default=None, pattern=r"^[A-Za-z]{2}$")
     reports: int = Field(default=0, ge=0, le=1000000)
+    isp: str | None = Field(default=None, max_length=300)
+    usage_type: str | None = Field(default=None, max_length=300)
+    domain: str | None = Field(default=None, max_length=300)
+    reporters: int | None = Field(default=None, ge=0, le=10000000)
+    last_reported: str | None = Field(default=None, max_length=60)
+    is_tor: str | None = Field(default=None, max_length=10)
 
 
 @app.post("/respond/lookup", status_code=202)
@@ -323,6 +329,7 @@ def lookup_status(
         "request_id": row.request_id, "client": row.client, "ip": row.ip,
         "status": row.status, "score": row.score,
         "country": row.country, "reports": row.reports,
+        **_details(db, row.request_id),
     }
 
 
@@ -342,5 +349,50 @@ def respond_callback(
     row.score = body.score
     row.country = body.country.upper() if body.country else None
     row.reports = body.reports
+    db.merge(LookupDetail(
+        request_id=row.request_id,
+        isp=_clean(body.isp, 120), usage_type=_clean(body.usage_type, 60),
+        domain=_clean(body.domain, 120), reporters=body.reporters,
+        last_reported=_clean(body.last_reported, 40), is_tor=_tor(body.is_tor),
+    ))
     db.commit()
     return {"ok": True}
+
+
+@app.get("/clients/{name}/timeline")
+def client_timeline(
+    name: str = Depends(auth.client_access),
+    hours: int = Query(24, ge=1, le=48),
+):
+    ids = [a["id"] for a in wazuh.client_agents(name)]
+    return wazuh.alert_timeline(ids, hours)
+
+
+# ---- IP lookup details ----
+from db import LookupDetail
+
+
+def _clean(value, limit):
+    if value is None:
+        return None
+    v = str(value).strip()
+    return None if v.lower() in ("", "null", "none") else v[:limit]
+
+
+def _tor(value):
+    if value is None:
+        return None
+    v = str(value).strip().lower()
+    return True if v == "true" else False if v == "false" else None
+
+
+def _details(db, request_id):
+    d = db.get(LookupDetail, request_id)
+    return {
+        "isp": d.isp if d else None,
+        "usage_type": d.usage_type if d else None,
+        "domain": d.domain if d else None,
+        "reporters": d.reporters if d else None,
+        "last_reported": d.last_reported if d else None,
+        "is_tor": d.is_tor if d else None,
+    }

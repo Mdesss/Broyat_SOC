@@ -209,3 +209,37 @@ def alerts_since(ts, min_level, n=50):
             "description": s.get("rule", {}).get("description", ""),
         })
     return out
+
+
+def alert_timeline(agent_ids, hours=24):
+    """Alerts per hour for the last N hours (posture checks excluded), oldest first."""
+    import time as _t
+
+    now_h = int(_t.time() // 3600) * 3600
+    slots = [now_h - 3600 * i for i in range(hours - 1, -1, -1)]
+    counts = {s: 0 for s in slots}
+    if agent_ids:
+        body = {
+            "size": 0,
+            "query": {"bool": {
+                "filter": [
+                    {"terms": {"agent.id": agent_ids}},
+                    {"range": {"@timestamp": {"gte": f"now-{hours}h"}}},
+                ],
+                "must_not": [{"term": {"rule.groups": "sca"}}],
+            }},
+            "aggs": {"h": {"date_histogram": {"field": "@timestamp", "fixed_interval": "1h"}}},
+        }
+        r = requests.post(
+            f"{INDEXER}/wazuh-alerts-*/_search",
+            json=body,
+            auth=(os.environ["INDEXER_USER"], os.environ["INDEXER_PASSWORD"]),
+            verify=False,
+            timeout=10,
+        )
+        r.raise_for_status()
+        for b in r.json()["aggregations"]["h"]["buckets"]:
+            k = b["key"] // 1000
+            if k in counts:
+                counts[k] = b["doc_count"]
+    return [{"t": s * 1000, "n": counts[s]} for s in slots]
