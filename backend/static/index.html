@@ -8,74 +8,86 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<header>
-  <h1>Yeam <span>Ops</span></h1>
-  <div class="right">
-    <span id="who"></span>
-    <button id="lang" type="button"></button>
-    <button id="out" type="button" class="hide" data-i="logout"></button>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 5v8c0 8-5 13-12 15C9 28 4 23 4 15V7z"/><circle cx="16" cy="15" r="4.5"/></svg>
+    <span>Yeam <b>Ops</b></span>
+  </div>
+  <div class="tools">
+    <label id="client-wrap" class="pill-sel hide"><span data-i="client"></span><select id="client"></select></label>
+    <span id="who" class="muted"></span>
+    <button id="lang" type="button" class="ghost"></button>
+    <button id="out" type="button" class="ghost hide" data-i="logout"></button>
   </div>
 </header>
 <main>
-  <section id="login-view">
+<section id="login-view">
+  <div class="login-card">
+    <div class="login-art"><h2 data-i="tagline"></h2><p data-i="sub"></p></div>
     <form id="login-form">
-      <h2 data-i="signin"></h2>
-      <label><span data-i="user"></span>
-        <input id="u" autocomplete="username" required maxlength="64"></label>
-      <label><span data-i="pass"></span>
-        <input id="p" type="password" autocomplete="current-password" required></label>
-      <button type="submit" data-i="go"></button>
+      <h3 data-i="signin"></h3>
+      <label><span data-i="user"></span><input id="u" autocomplete="username" required maxlength="64"></label>
+      <label><span data-i="pass"></span><input id="p" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary" data-i="go"></button>
       <p id="err" class="err"></p>
     </form>
-  </section>
-  <section id="app-view" class="hide">
-    <h3 data-i="last24"></h3>
-    <div class="cards">
-      <div class="card c-crit"><b id="n-critical">0</b><span data-i="critical"></span></div>
-      <div class="card c-high"><b id="n-high">0</b><span data-i="high"></span></div>
-      <div class="card c-med"><b id="n-medium">0</b><span data-i="medium"></span></div>
-      <div class="card c-low"><b id="n-low">0</b><span data-i="low"></span></div>
+  </div>
+</section>
+<section id="app-view" class="hide">
+  <div class="title-row">
+    <div><h1 data-i="overview"></h1><p class="muted" data-i="last24"></p></div>
+    <span id="status" class="muted"></span>
+  </div>
+  <div class="kpis">
+    <div class="card kpi k-crit"><span data-i="critical"></span><b id="n-critical">0</b></div>
+    <div class="card kpi k-high"><span data-i="high"></span><b id="n-high">0</b></div>
+    <div class="card kpi k-med"><span data-i="medium"></span><b id="n-medium">0</b></div>
+    <div class="card kpi k-low"><span data-i="low"></span><b id="n-low">0</b></div>
+  </div>
+  <div class="row2">
+    <div class="card"><h3 data-i="sevmix"></h3><div id="donut"></div></div>
+    <div class="card"><h3 data-i="perhour"></h3><div id="bars"></div>
+      <div class="axis"><span data-i="ago"></span><span data-i="now"></span></div></div>
+  </div>
+  <div class="row3">
+    <div class="card">
+      <div class="card-head">
+        <h3 data-i="queue"></h3>
+        <div class="ctl">
+          <div class="seg">
+            <button type="button" data-cat="threats" class="on" data-i="threats"></button>
+            <button type="button" data-cat="posture" data-i="posture"></button>
+          </div>
+          <select id="lvl">
+            <option value="0" data-i="all"></option>
+            <option value="5" selected>5+</option>
+            <option value="7">7+</option>
+            <option value="10">10+</option>
+          </select>
+          <button id="refresh" type="button" data-i="refresh"></button>
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
+          <th data-i="desc"></th><th class="col-who" data-i="who2"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p id="empty" class="muted hide" data-i="none"></p>
     </div>
-    <div id="lookup-box" class="bar">
-      <label><span data-i="lookupip"></span>
-        <input id="ip" maxlength="45" placeholder="8.8.8.8"></label>
-      <button id="lookup-go" type="button" data-i="check"></button>
-      <span id="lookup-out" class="muted"></span>
+    <div class="side">
+      <div class="card">
+        <div class="card-head"><h3 data-i="machines"></h3><span id="m-count" class="muted"></span></div>
+        <ul id="agents" class="list"></ul>
+        <p id="no-agents" class="muted hide" data-i="nomachines"></p>
+      </div>
+      <div id="lookup-box" class="card">
+        <h3 data-i="lookupip"></h3>
+        <div class="ctl"><input id="ip" maxlength="45" placeholder="8.8.8.8"><button id="lookup-go" type="button" class="primary" data-i="check"></button></div>
+        <div id="lookup-out"></div>
+      </div>
     </div>
-    <h3 data-i="machines"></h3>
-    <table class="small">
-      <thead><tr>
-        <th data-i="agent"></th><th data-i="status"></th><th data-i="seen"></th><th data-i="os"></th>
-      </tr></thead>
-      <tbody id="agents"></tbody>
-    </table>
-    <p id="no-agents" class="muted hide" data-i="nomachines"></p>
-    <div class="bar">
-      <label><span data-i="client"></span> <select id="client"></select></label>
-      <label><span data-i="cat"></span>
-        <select id="cat">
-          <option value="threats" data-i="threats"></option>
-          <option value="posture" data-i="posture"></option>
-        </select></label>
-      <label><span data-i="lvl"></span>
-        <select id="lvl">
-          <option value="0" data-i="all"></option>
-          <option value="5" selected>5+</option>
-          <option value="7">7+</option>
-          <option value="10">10+</option>
-        </select></label>
-      <button id="refresh" type="button" data-i="refresh"></button>
-      <span id="status" class="muted"></span>
-    </div>
-    <table>
-      <thead><tr>
-        <th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
-        <th data-i="desc"></th><th data-i="who2" class="col-who"></th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <p id="empty" class="muted hide" data-i="none"></p>
-  </section>
+  </div>
+</section>
 </main>
 </body>
 </html>
