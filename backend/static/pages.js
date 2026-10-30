@@ -27,7 +27,7 @@
     "T1562.001": "Defense evasion: a security tool was disabled or changed.",
   };
 
-  const PAGES = ["overview", "alerts", "machines"];
+  const PAGES = ["overview", "alerts", "machines", "admin"];
   let acat = "threats", alist = [], current = "overview";
 
   function route() {

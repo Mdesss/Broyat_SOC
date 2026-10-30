@@ -101,3 +101,14 @@ class LookupDetail(Base):
     reporters: Mapped[int | None] = mapped_column(nullable=True)
     last_reported: Mapped[str | None] = mapped_column(String(40), nullable=True)
     is_tor: Mapped[bool | None] = mapped_column(nullable=True)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[float] = mapped_column(Float)
+    actor: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(40))
+    target: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[str] = mapped_column(String(300))

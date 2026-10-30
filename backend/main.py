@@ -404,3 +404,11 @@ def client_machines(
     user: User = Depends(auth.current_user),
 ):
     return wazuh.machines(name, with_ip=(user.role != "client"))
+
+
+# ---- Admin API ----
+import admin
+import audit
+
+audit.ensure()
+app.include_router(admin.router)

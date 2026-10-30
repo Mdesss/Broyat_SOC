@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="pages.js" defer></script>
+<script src="admin.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -40,6 +41,7 @@
     <a href="#overview" data-page="overview" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i="nav_overview"></span></a>
     <a href="#alerts" data-page="alerts"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 004 0"/></svg><span data-i="nav_alerts"></span></a>
     <a href="#machines" data-page="machines"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i="nav_machines"></span></a>
+  <a href="#admin" data-page="admin" class="admin-only"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span data-i="nav_admin"></span></a>
   </nav>
   <div class="content">
   <section id="page-overview" class="page on">
@@ -123,6 +125,30 @@
       </table></div>
       <p id="a-empty" class="muted hide" data-i="none"></p>
     </div>
+  </section>
+  <section id="page-admin" class="page">
+    <div class="title-row"><div><h1 data-i="nav_admin"></h1><p class="muted">Users and audit log</p></div><span id="au-msg" class="muted"></span></div>
+    <div class="tabs2"><button type="button" data-atab="users" class="on">Users</button><button type="button" data-atab="audit">Audit log</button></div>
+    <div id="au-users">
+      <div class="card" style="margin-top:16px">
+        <h3>New user</h3>
+        <div class="ctl">
+          <input id="nu-name" placeholder="username" maxlength="32" autocomplete="off">
+          <select id="nu-role"><option value="analyst">analyst</option><option value="client">client</option><option value="admin">admin</option></select>
+          <button id="nu-go" type="button" class="primary">Create</button>
+        </div>
+        <div id="nu-clients" class="tags" style="margin-top:10px"></div>
+        <div id="nu-secret"></div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="scroll"><table>
+        <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Clients</th><th>Telegram</th></tr></thead>
+        <tbody id="au-rows"></tbody>
+      </table></div></div>
+    </div>
+    <div id="au-audit" class="card hide" style="margin-top:16px"><div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+      <tbody id="ad-rows"></tbody>
+    </table></div></div>
   </section>
   <section id="page-machines" class="page">
     <div class="title-row"><div><h1 data-i="pg_machines"></h1></div></div>

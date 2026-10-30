@@ -85,3 +85,11 @@ td .dot{display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 .meter.bad i{background:var(--p7)}.meter.mid i{background:var(--p4)}.meter.good i{background:#3aa675}
 .pbar{display:flex;align-items:center;gap:8px;font-weight:600}.pbar .meter{width:90px;margin:0}
 .pill.mini{min-width:24px;padding:1px 8px;margin-right:4px}
+.side-nav a.admin-only{display:none}.is-admin .side-nav a.admin-only{display:flex}
+.tabs2{display:inline-flex;background:var(--p1);border-radius:999px;padding:3px}
+.tabs2 button{border:0;background:transparent;border-radius:999px;padding:5px 14px}
+.tabs2 .on{background:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.chk{display:inline-flex;gap:4px;align-items:center;background:var(--p1);border-radius:999px;padding:3px 10px;font-size:13px}
+.chk input{padding:0;border:0;width:auto}
+.secret{background:var(--p1);border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:6px}
+.secret code{user-select:all;font:600 15px ui-monospace,Consolas,monospace;word-break:break-all}
