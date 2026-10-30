@@ -243,3 +243,117 @@ def alert_timeline(agent_ids, hours=24):
             if k in counts:
                 counts[k] = b["doc_count"]
     return [{"t": s * 1000, "n": counts[s]} for s in slots]
+
+
+_tok = {"v": None, "t": 0.0}
+
+
+def _cached_get(path):
+    """GET a Wazuh API path, reusing one login token for about 10 minutes."""
+    import time as _t
+
+    def login():
+        _tok["v"], _tok["t"] = get_token(), _t.time()
+
+    def fetch():
+        return requests.get(
+            f"{WAZUH_API}{path}",
+            headers={"Authorization": f"Bearer {_tok['v']}"},
+            verify=False,
+            timeout=10,
+        )
+
+    if _tok["v"] is None or _t.time() - _tok["t"] > 600:
+        login()
+    r = fetch()
+    if r.status_code == 401:
+        login()
+        r = fetch()
+    r.raise_for_status()
+    return r.json()
+
+
+def agent_posture(agent_id):
+    try:
+        items = _cached_get(f"/sca/{agent_id}")["data"]["affected_items"]
+    except Exception:
+        return None
+    if not items:
+        return None
+    p = max(items, key=lambda x: x.get("total_checks") or 0)
+    return {
+        "policy": p.get("name"),
+        "score": p.get("score"),
+        "passed": p.get("pass"),
+        "failed": p.get("fail"),
+        "total": p.get("total_checks"),
+        "last_scan": p.get("end_scan"),
+    }
+
+
+def alert_counts_by_agent(agent_ids, hours=24):
+    out = {i: {"critical": 0, "high": 0, "medium": 0, "low": 0} for i in agent_ids}
+    if not agent_ids:
+        return out
+    body = {
+        "size": 0,
+        "query": {"bool": {
+            "filter": [
+                {"terms": {"agent.id": agent_ids}},
+                {"range": {"@timestamp": {"gte": f"now-{hours}h"}}},
+            ],
+            "must_not": [{"term": {"rule.groups": "sca"}}],
+        }},
+        "aggs": {"a": {
+            "terms": {"field": "agent.id", "size": 200},
+            "aggs": {"bands": {"range": {
+                "field": "rule.level",
+                "keyed": True,
+                "ranges": [
+                    {"key": "low", "to": 7},
+                    {"key": "medium", "from": 7, "to": 9},
+                    {"key": "high", "from": 9, "to": 12},
+                    {"key": "critical", "from": 12},
+                ],
+            }}},
+        }},
+    }
+    r = requests.post(
+        f"{INDEXER}/wazuh-alerts-*/_search",
+        json=body,
+        auth=(os.environ["INDEXER_USER"], os.environ["INDEXER_PASSWORD"]),
+        verify=False,
+        timeout=10,
+    )
+    r.raise_for_status()
+    for b in r.json()["aggregations"]["a"]["buckets"]:
+        key = str(b["key"])
+        if key in out:
+            for k in out[key]:
+                out[key][k] = b["bands"]["buckets"].get(k, {}).get("doc_count", 0)
+    return out
+
+
+def machines(name, with_ip=False):
+    agents = client_agents(name)[:100]
+    ids = [a["id"] for a in agents]
+    counts = alert_counts_by_agent(ids)
+    out = []
+    for a in agents:
+        os_ = a.get("os") or {}
+        m = {
+            "id": a.get("id"),
+            "name": a.get("name"),
+            "status": a.get("status"),
+            "os": os_.get("name"),
+            "os_version": os_.get("version"),
+            "last_seen": a.get("lastKeepAlive"),
+            "date_added": a.get("dateAdd"),
+            "alerts": counts.get(a["id"]),
+            "posture": agent_posture(a["id"]),
+        }
+        if with_ip:
+            m["ip"] = a.get("ip")
+            m["agent_version"] = a.get("version")
+        out.append(m)
+    return out

@@ -396,3 +396,11 @@ def _details(db, request_id):
         "last_reported": d.last_reported if d else None,
         "is_tor": d.is_tor if d else None,
     }
+
+
+@app.get("/clients/{name}/machines")
+def client_machines(
+    name: str = Depends(auth.client_access),
+    user: User = Depends(auth.current_user),
+):
+    return wazuh.machines(name, with_ip=(user.role != "client"))

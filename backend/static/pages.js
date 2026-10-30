@@ -83,27 +83,111 @@
     });
   }
 
+  Object.assign(T.en, {
+    m_alerts: "Alerts (24h)", m_posture: "Posture", m_added: "Added", m_ip: "IP address",
+    m_agent: "Agent version", m_pass: "Passed", m_fail: "Failed", m_scan: "Last scan",
+    m_policy: "Policy", m_sev: "Alerts in the last 24 hours",
+  });
+  Object.assign(T.km, {
+    m_alerts: "ការជូនដំណឹង (២៤ ម៉ោង)", m_posture: "សុវត្ថិភាព", m_added: "បានបន្ថែម",
+    m_ip: "អាសយដ្ឋាន IP", m_agent: "កំណែភ្នាក់ងារ", m_pass: "ជាប់", m_fail: "ធ្លាក់",
+    m_scan: "ការស្កេនចុងក្រោយ", m_policy: "គោលការណ៍", m_sev: "ការជូនដំណឹងក្នុង ២៤ ម៉ោងចុងក្រោយ",
+  });
+  let mlist = [];
+
   async function loadMachinesPage() {
     const e = encodeURIComponent($("client").value);
     try {
-      const r = await api("/clients/" + e + "/status");
+      const r = await api("/clients/" + e + "/machines");
       if (!r.ok) return;
-      const list = await r.json();
-      const body = $("m-rows");
-      body.replaceChildren();
-      $("m-empty").classList.toggle("hide", list.length > 0);
-      list.forEach((a) => {
-        const tr = el("tr");
-        const nm = el("td");
-        nm.appendChild(el("span", "dot " + (a.status === "active" ? "up" : "down")));
-        nm.appendChild(document.createTextNode(a.name));
-        tr.appendChild(nm);
-        tr.appendChild(el("td", "", T[lang]["st_" + a.status] || a.status));
-        tr.appendChild(el("td", "", a.os || ""));
-        tr.appendChild(el("td", "t", a.last_seen ? fixTime(a.last_seen) : ""));
-        body.appendChild(tr);
-      });
+      mlist = await r.json();
+      renderMachines();
     } catch (x) { /* session expired */ }
+  }
+
+  function postureBar(p) {
+    if (!p || p.score == null) return el("span", "muted", "—");
+    const wrap = el("div", "pbar");
+    const m = el("div", "meter " + (p.score < 30 ? "bad" : p.score < 70 ? "mid" : "good"));
+    const i = el("i");
+    i.style.width = Math.max(0, Math.min(100, p.score)) + "%";
+    m.appendChild(i);
+    wrap.appendChild(m);
+    wrap.appendChild(el("span", "", p.score + "%"));
+    return wrap;
+  }
+
+  function renderMachines() {
+    const body = $("m-rows");
+    body.replaceChildren();
+    $("m-empty").classList.toggle("hide", mlist.length > 0);
+    mlist.forEach((m) => {
+      const tr = el("tr", "click");
+      tr.tabIndex = 0;
+      const nm = el("td");
+      nm.appendChild(el("span", "dot " + (m.status === "active" ? "up" : "down")));
+      nm.appendChild(document.createTextNode(m.name));
+      tr.appendChild(nm);
+      tr.appendChild(el("td", "", T[lang]["st_" + m.status] || m.status));
+      tr.appendChild(el("td", "", m.os || ""));
+      const al = el("td");
+      const c = m.alerts || {};
+      [["critical", "crit"], ["high", "high"], ["medium", "med"], ["low", "low"]].forEach((pair) => {
+        if (c[pair[0]]) al.appendChild(el("span", "pill " + pair[1] + " mini", c[pair[0]]));
+      });
+      if (!al.children.length) al.textContent = "—";
+      tr.appendChild(al);
+      const po = el("td");
+      po.appendChild(postureBar(m.posture));
+      tr.appendChild(po);
+      tr.appendChild(el("td", "t", m.last_seen ? fixTime(m.last_seen) : ""));
+      tr.addEventListener("click", () => openMachine(m));
+      tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openMachine(m); });
+      body.appendChild(tr);
+    });
+  }
+
+  function openMachine(m) {
+    $("d-title").textContent = m.name || "";
+    const pill = $("d-pill");
+    pill.className = "pill " + (m.status === "active" ? "low" : "crit");
+    pill.textContent = T[lang]["st_" + m.status] || m.status;
+    const body = $("d-body");
+    body.replaceChildren();
+
+    const facts = el("dl", "facts");
+    const add = (box, k, v) => {
+      if (v == null || v === "") return;
+      box.appendChild(el("dt", "", tx(k)));
+      box.appendChild(el("dd", "", v));
+    };
+    add(facts, "os", [m.os, m.os_version].filter(Boolean).join(" "));
+    add(facts, "m_ip", m.ip);
+    add(facts, "m_agent", m.agent_version);
+    add(facts, "m_added", m.date_added ? fixTime(m.date_added) : null);
+    add(facts, "seen", m.last_seen ? fixTime(m.last_seen) : null);
+    body.appendChild(facts);
+
+    body.appendChild(el("b", "", tx("m_sev")));
+    const chips = el("div", "tags");
+    ["critical", "high", "medium", "low"].forEach((k) => {
+      chips.appendChild(el("span", "tag", t(k) + ": " + ((m.alerts || {})[k] || 0)));
+    });
+    body.appendChild(chips);
+
+    if (m.posture && m.posture.score != null) {
+      body.appendChild(el("b", "", tx("m_posture")));
+      body.appendChild(postureBar(m.posture));
+      const pf = el("dl", "facts");
+      add(pf, "m_policy", m.posture.policy);
+      add(pf, "m_pass", m.posture.passed);
+      add(pf, "m_fail", m.posture.failed);
+      add(pf, "m_scan", m.posture.last_scan ? fixTime(m.posture.last_scan) : null);
+      body.appendChild(pf);
+    }
+    $("scrim").classList.remove("hide");
+    $("drawer").classList.remove("hide");
+    $("d-close").focus();
   }
 
   function levelHint(n) { return n >= 12 ? "hint_crit" : n >= 9 ? "hint_high" : n >= 7 ? "hint_med" : "hint_low"; }

@@ -82,3 +82,6 @@ td .dot{display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 .msgbox{background:#fff8f2;border:1px solid var(--line);border-radius:12px;padding:10px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags .tag{margin:0;text-decoration:none;color:var(--ink)}
 @media(max-width:980px){.shell,.nav-collapsed .shell{grid-template-columns:1fr}.side-nav{position:static;grid-auto-flow:column;overflow-x:auto}.nav-toggle{display:none}.nav-collapsed .side-nav span{display:inline}}
+.meter.bad i{background:var(--p7)}.meter.mid i{background:var(--p4)}.meter.good i{background:#3aa675}
+.pbar{display:flex;align-items:center;gap:8px;font-weight:600}.pbar .meter{width:90px;margin:0}
+.pill.mini{min-width:24px;padding:1px 8px;margin-right:4px}
