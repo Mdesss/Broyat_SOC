@@ -94,3 +94,11 @@ td .dot{display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 .secret{background:var(--p1);border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:6px}
 .secret code{user-select:all;font:600 15px ui-monospace,Consolas,monospace;word-break:break-all}
 #pend-card{margin-bottom:16px}
+.stepper{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.stepper span{padding:4px 12px;border-radius:999px;background:#f6ebe1;color:var(--mut);font-size:13px}
+.stepper .on{background:linear-gradient(135deg,var(--p5),var(--p7));color:#fff;font-weight:600}
+.tabs3{display:inline-flex;background:var(--p1);border-radius:999px;padding:3px}
+.tabs3 button{border:0;background:transparent;border-radius:999px;padding:5px 14px}
+.tabs3 .on{background:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.codebox{background:#fff8f2;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all;user-select:all;margin:6px 0}
+#wiz-card{margin-bottom:16px}.wiz-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}

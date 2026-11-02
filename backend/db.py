@@ -121,3 +121,12 @@ class ApprovedAgent(Base):
     client: Mapped[str] = mapped_column(String(40), primary_key=True)
     approved_by: Mapped[str] = mapped_column(String(64))
     ts: Mapped[float] = mapped_column(Float)
+
+
+class ClientProfile(Base):
+    __tablename__ = "client_profiles"
+
+    client: Mapped[str] = mapped_column(String(40), primary_key=True)
+    display_name: Mapped[str] = mapped_column(String(80))
+    created_by: Mapped[str] = mapped_column(String(64))
+    ts: Mapped[float] = mapped_column(Float)

@@ -98,7 +98,7 @@ async function start() {
   const sel = $("client");
   sel.replaceChildren();
   clients.filter((c) => c.name !== "default").forEach((c) => {
-    const o = el("option", "", c.name);
+    const o = el("option", "", c.display || c.name);
     o.value = c.name;
     sel.appendChild(o);
   });

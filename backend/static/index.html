@@ -9,6 +9,7 @@
 <script src="pages.js" defer></script>
 <script src="admin.js" defer></script>
 <script src="pending.js" defer></script>
+<script src="wizard.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -128,9 +129,48 @@
     </div>
   </section>
   <section id="page-admin" class="page">
-    <div class="title-row"><div><h1 data-i="nav_admin"></h1><p class="muted">Users and audit log</p></div><span id="au-msg" class="muted"></span></div>
+    <div class="title-row"><div><h1 data-i="nav_admin"></h1><p class="muted">Users and audit log</p></div><span id="au-msg" class="muted"></span><button id="wiz-open" type="button" class="primary">＋ Add client</button></div>
     <div class="tabs2"><button type="button" data-atab="users" class="on">Users</button><button type="button" data-atab="audit">Audit log</button></div>
     <div id="au-users">
+      <div id="wiz-card" class="card hide">
+        <div class="card-head"><h3>Add a client</h3><button id="wiz-close" type="button" class="ghost" aria-label="Close">✕</button></div>
+        <div class="stepper"><span data-s="1" class="on">1 · Name</span><span data-s="2">2 · Install</span><span data-s="3">3 · Approve</span><span data-s="4">4 · Login</span></div>
+        <p id="wiz-msg" class="err"></p>
+        <div id="wiz-1">
+          <div class="wiz-row">
+            <input id="wiz-name" placeholder="Display name, e.g. ACLEDA Bank" maxlength="80">
+            <input id="wiz-id" placeholder="short id, e.g. acleda" maxlength="40">
+            <button id="wiz-create" type="button" class="primary">Create client</button>
+          </div>
+          <p class="muted">The short id is permanent (lowercase letters, digits, dashes). The display name is what people see and can be changed later.</p>
+        </div>
+        <div id="wiz-2" class="hide">
+          <div class="wiz-row">
+            <div class="tabs3"><button type="button" data-os="windows" class="on">Windows</button><button type="button" data-os="linux">Linux</button></div>
+            <input id="wiz-agent" placeholder="Machine name (optional)" maxlength="40">
+            <button id="wiz-regen" type="button">Update</button>
+          </div>
+          <div id="wiz-cmds"></div>
+          <p class="muted">These commands contain the enrollment password. Share them privately, and never paste them into chats or tickets.</p>
+          <button id="wiz-next2" type="button" class="primary">I ran it, wait for the machine →</button>
+        </div>
+        <div id="wiz-3" class="hide">
+          <p id="wiz-wait" class="muted">Waiting for the machine to appear. It can take a minute after the install.</p>
+          <div class="scroll"><table>
+            <thead><tr><th>Machine</th><th>IP</th><th></th></tr></thead>
+            <tbody id="wiz-rows"></tbody>
+          </table></div>
+        </div>
+        <div id="wiz-4" class="hide">
+          <p>Create the first login for this client (role: client, the read-only safe view).</p>
+          <div class="wiz-row">
+            <input id="wiz-login" maxlength="32" placeholder="username">
+            <button id="wiz-user" type="button" class="primary">Create login</button>
+            <button id="wiz-done" type="button">Finish</button>
+          </div>
+          <div id="wiz-secret"></div>
+        </div>
+      </div>
       <div id="pend-card" class="card hide">
         <h3>Pending machines (waiting for approval)</h3>
         <div class="scroll"><table>

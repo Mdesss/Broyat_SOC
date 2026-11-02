@@ -391,3 +391,24 @@ def approved_groups():
         for r in db.query(ApprovedAgent):
             out.setdefault(r.agent_id, set()).add(r.client)
     return out
+
+
+# ---- Client list with display names and approved-machine counts ----
+if "_raw_list_clients" not in globals():
+    _raw_list_clients = list_clients
+
+
+def list_clients():
+    """Clients with display names. (Redefines the function defined earlier in this file.)"""
+    from db import ClientProfile, SessionLocal
+
+    with SessionLocal() as db:
+        display = {r.client: r.display_name for r in db.query(ClientProfile)}
+    out = []
+    for c in _raw_list_clients():
+        c = dict(c)
+        c["display"] = display.get(c["name"])
+        if c["name"] != "default":
+            c["agents"] = len(_approved_ids(c["name"]))
+        out.append(c)
+    return out

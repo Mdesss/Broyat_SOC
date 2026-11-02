@@ -177,3 +177,111 @@ def approve_machine(
     db.commit()
     audit.record(db, actor.username, "machine.approve", agent_id, "client=" + client)
     return {"approved": agent_id, "client": client}
+
+
+# ---- Clients: create, rename, install commands ----
+import os
+
+from fastapi import Request
+
+from db import ClientProfile
+
+AGENT_VERSION = "4.14.6"
+AGENT_NAME = r"^[A-Za-z0-9._-]{1,40}$"
+
+
+class NewClientBody(BaseModel):
+    name: str = Field(pattern=auth.CLIENT_NAME)
+    display_name: str | None = Field(default=None, max_length=80)
+
+
+class ClientPatch(BaseModel):
+    display_name: str | None = Field(default=None, max_length=80)
+
+
+def _display(value):
+    if value is None:
+        return None
+    v = " ".join(str(value).split())[:80]
+    return v or None
+
+
+def _known_clients():
+    return {c["name"] for c in wazuh.list_clients()}
+
+
+@router.post("/clients", status_code=201)
+def create_client(body: NewClientBody, actor: User = Depends(auth.admin_only), db: Session = Depends(get_db)):
+    if body.name == "default":
+        raise HTTPException(status_code=422, detail="That name is reserved")
+    if body.name in _known_clients():
+        raise HTTPException(status_code=409, detail="Client already exists")
+    wazuh.create_client(body.name)
+    display = _display(body.display_name)
+    if display:
+        db.add(ClientProfile(client=body.name, display_name=display,
+                             created_by=actor.username, ts=time.time()))
+        db.commit()
+    audit.record(db, actor.username, "client.create", body.name, "display=" + (display or ""))
+    return {"name": body.name, "display": display}
+
+
+@router.patch("/clients/{name}")
+def edit_client(
+    body: ClientPatch,
+    name: str = Path(..., pattern=auth.CLIENT_NAME),
+    actor: User = Depends(auth.admin_only),
+    db: Session = Depends(get_db),
+):
+    if name == "default" or name not in _known_clients():
+        raise HTTPException(status_code=404, detail="No such client")
+    display = _display(body.display_name)
+    row = db.get(ClientProfile, name)
+    if display is None:
+        if row:
+            db.delete(row)
+    elif row:
+        row.display_name = display
+    else:
+        db.add(ClientProfile(client=name, display_name=display,
+                             created_by=actor.username, ts=time.time()))
+    db.commit()
+    audit.record(db, actor.username, "client.rename", name, "display=" + (display or ""))
+    return {"name": name, "display": display}
+
+
+@router.get("/clients/{name}/install")
+def install_commands(
+    request: Request,
+    name: str = Path(..., pattern=auth.CLIENT_NAME),
+    agent_name: str | None = Query(default=None, pattern=AGENT_NAME),
+    actor: User = Depends(auth.admin_only),
+    db: Session = Depends(get_db),
+):
+    if name == "default" or name not in _known_clients():
+        raise HTTPException(status_code=404, detail="No such client")
+    password = os.environ.get("WAZUH_ENROLL_PASSWORD", "")
+    if len(password) < 16:
+        raise HTTPException(status_code=503, detail="Enrollment password is not configured")
+    host = os.environ.get("YEAM_MANAGER_HOST") or request.url.hostname or ""
+    if not re.match(r"^[A-Za-z0-9.-]{1,100}$", host):
+        raise HTTPException(status_code=500, detail="Manager address is not configured")
+    extra = " WAZUH_AGENT_NAME='" + agent_name + "'" if agent_name else ""
+    env = "WAZUH_MANAGER='" + host + "' WAZUH_AGENT_GROUP='" + name + "'" + extra \
+        + " WAZUH_REGISTRATION_PASSWORD='" + password + "'"
+    v = AGENT_VERSION
+    audit.record(db, actor.username, "client.install_command", name,
+                 "agent_name=" + (agent_name or ""))
+    return {
+        "group": name,
+        "windows": [
+            "Invoke-WebRequest -Uri https://packages.wazuh.com/4.x/windows/wazuh-agent-" + v
+            + "-1.msi -OutFile $env:tmp\\wazuh-agent; msiexec.exe /i $env:tmp\\wazuh-agent /q " + env,
+            "NET START Wazuh",
+        ],
+        "linux": [
+            "wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_" + v + "-1_amd64.deb",
+            "sudo " + env + " dpkg -i ./wazuh-agent_" + v + "-1_amd64.deb",
+            "sudo systemctl daemon-reload && sudo systemctl enable --now wazuh-agent",
+        ],
+    }
