@@ -8,6 +8,7 @@
 <script src="app.js" defer></script>
 <script src="pages.js" defer></script>
 <script src="admin.js" defer></script>
+<script src="pending.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -130,6 +131,13 @@
     <div class="title-row"><div><h1 data-i="nav_admin"></h1><p class="muted">Users and audit log</p></div><span id="au-msg" class="muted"></span></div>
     <div class="tabs2"><button type="button" data-atab="users" class="on">Users</button><button type="button" data-atab="audit">Audit log</button></div>
     <div id="au-users">
+      <div id="pend-card" class="card hide">
+        <h3>Pending machines (waiting for approval)</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Machine</th><th>Client</th><th>IP</th><th>Added</th><th></th></tr></thead>
+          <tbody id="pend-rows"></tbody>
+        </table></div>
+      </div>
       <div class="card" style="margin-top:16px">
         <h3>New user</h3>
         <div class="ctl">

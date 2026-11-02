@@ -93,3 +93,4 @@ td .dot{display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 .chk input{padding:0;border:0;width:auto}
 .secret{background:var(--p1);border-radius:14px;padding:12px 14px;margin-top:12px;display:grid;gap:6px}
 .secret code{user-select:all;font:600 15px ui-monospace,Consolas,monospace;word-break:break-all}
+#pend-card{margin-bottom:16px}

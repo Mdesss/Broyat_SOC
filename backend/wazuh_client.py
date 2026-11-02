@@ -357,3 +357,37 @@ def machines(name, with_ip=False):
             m["agent_version"] = a.get("version")
         out.append(m)
     return out
+
+
+# ---- Approval layer: only approved machines count for a client ----
+if "_raw_client_agents" not in globals():
+    _raw_client_agents = client_agents
+
+
+def _approved_ids(client):
+    from db import ApprovedAgent, SessionLocal
+
+    with SessionLocal() as db:
+        return {r.agent_id for r in db.query(ApprovedAgent).filter_by(client=client)}
+
+
+def client_agents(name):
+    """Approved machines of a client. (Redefines the function defined earlier in this file.)"""
+    ok = _approved_ids(name)
+    return [a for a in _raw_client_agents(name) if a.get("id") in ok]
+
+
+def pending_agents(name):
+    ok = _approved_ids(name)
+    return [a for a in _raw_client_agents(name) if a.get("id") not in ok]
+
+
+def approved_groups():
+    """agent id -> set of client names it is approved for."""
+    from db import ApprovedAgent, SessionLocal
+
+    out = {}
+    with SessionLocal() as db:
+        for r in db.query(ApprovedAgent):
+            out.setdefault(r.agent_id, set()).add(r.client)
+    return out

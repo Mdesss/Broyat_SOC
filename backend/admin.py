@@ -144,3 +144,36 @@ def audit_list(limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_
     rows = db.query(AuditLog).order_by(AuditLog.id.desc()).limit(limit).all()
     return [{"time": r.ts, "actor": r.actor, "action": r.action,
              "target": r.target, "detail": r.detail} for r in rows]
+
+
+# ---- Pending machines ----
+from db import ApprovedAgent
+
+
+@router.get("/pending")
+def pending():
+    out = []
+    for c in wazuh.list_clients():
+        if c["name"] == "default":
+            continue
+        for a in wazuh.pending_agents(c["name"]):
+            out.append({
+                "agent_id": a.get("id"), "name": a.get("name"), "client": c["name"],
+                "ip": a.get("ip"), "status": a.get("status"), "added": a.get("dateAdd"),
+            })
+    return out
+
+
+@router.post("/pending/{client}/{agent_id}/approve")
+def approve_machine(
+    client: str = Path(..., pattern=auth.CLIENT_NAME),
+    agent_id: str = Path(..., pattern=r"^[0-9]{3,6}$"),
+    actor: User = Depends(auth.admin_only),
+    db: Session = Depends(get_db),
+):
+    if agent_id not in {a.get("id") for a in wazuh.pending_agents(client)}:
+        raise HTTPException(status_code=404, detail="No such pending machine")
+    db.add(ApprovedAgent(agent_id=agent_id, client=client, approved_by=actor.username, ts=time.time()))
+    db.commit()
+    audit.record(db, actor.username, "machine.approve", agent_id, "client=" + client)
+    return {"approved": agent_id, "client": client}

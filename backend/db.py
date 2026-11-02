@@ -112,3 +112,12 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(40))
     target: Mapped[str] = mapped_column(String(64))
     detail: Mapped[str] = mapped_column(String(300))
+
+
+class ApprovedAgent(Base):
+    __tablename__ = "approved_agents"
+
+    agent_id: Mapped[str] = mapped_column(String(10), primary_key=True)
+    client: Mapped[str] = mapped_column(String(40), primary_key=True)
+    approved_by: Mapped[str] = mapped_column(String(64))
+    ts: Mapped[float] = mapped_column(Float)

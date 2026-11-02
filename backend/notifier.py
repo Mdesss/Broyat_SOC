@@ -170,9 +170,7 @@ def cycle(db):
         return
     kv_set(db, "alert_ts", alerts[-1]["ts"])
 
-    groups_by_agent = {
-        a["id"]: set(a.get("group") or []) - {"default"} for a in wazuh.list_agents()
-    }
+    groups_by_agent = wazuh.approved_groups()
     per_chat = defaultdict(list)
     for a in alerts:
         groups = groups_by_agent.get(a["agent_id"], set())
