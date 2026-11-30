@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 
 import auth
 import ratelimit
+import settings
 import wazuh_client as wazuh
 from db import User, get_db, init_db
+from upstream import UpstreamError
 
 CLIENT_NAME = auth.CLIENT_NAME
 AGENT_ID = r"^[0-9]{3,6}$"
@@ -28,6 +30,12 @@ async def wazuh_error(request, exc):
         status_code=502,
         content={"detail": f"Wazuh returned an error (status {code})"},
     )
+
+
+@app.exception_handler(UpstreamError)
+async def upstream_error(request, exc):
+    # Clean message with the upstream's name only: never the URL or exception text.
+    return JSONResponse(status_code=502, content={"detail": exc.detail})
 
 
 class NewClient(BaseModel):
@@ -263,7 +271,6 @@ def respond_hello(body: HelloRequest, user: User = Depends(auth.current_user)):
 
 # ---- Respond: IP reputation lookup (Shuffle round trip) ----
 import hmac
-import os
 
 from fastapi import Header
 
@@ -339,7 +346,7 @@ def respond_callback(
     x_yeam_secret: str = Header(default=""),
     db: Session = Depends(get_db),
 ):
-    expected = os.environ.get("SHUFFLE_CALLBACK_SECRET", "")
+    expected = settings.SHUFFLE_CALLBACK_SECRET
     if len(expected) < 32 or not hmac.compare_digest(x_yeam_secret.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
     row = db.get(LookupResult, body.request_id)

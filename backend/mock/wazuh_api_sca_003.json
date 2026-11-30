@@ -1,0 +1,25 @@
+{
+ "data": {
+  "affected_items": [
+   {
+    "name": "CIS Microsoft Windows 11 Enterprise Benchmark v1.0.0",
+    "policy_id": "cis_win11_enterprise",
+    "description": "This document provides prescriptive guidance for establishing a secure configuration posture.",
+    "references": "https://www.cisecurity.org/cis-benchmarks/",
+    "pass": 241,
+    "fail": 148,
+    "invalid": 6,
+    "total_checks": 395,
+    "score": 62,
+    "start_scan": "2026-11-30T05:59:20+00:00",
+    "end_scan": "2026-11-30T06:00:00+00:00",
+    "hash_file": "309b5ba868a5701db0c6e827e5c11b4503c577b63d5b3bd575cc58efee8515b4"
+   }
+  ],
+  "total_affected_items": 1,
+  "total_failed_items": 0,
+  "failed_items": []
+ },
+ "message": "All selected sca information was returned",
+ "error": 0
+}

@@ -1,0 +1,107 @@
+[
+ {
+  "_id": "~41361740",
+  "_type": "Case",
+  "_createdBy": "shuffle@broyat.local",
+  "_createdAt": 1796020413000,
+  "tlp": 2,
+  "tlpLabel": "AMBER",
+  "pap": 2,
+  "papLabel": "AMBER",
+  "customFields": [],
+  "number": 12,
+  "title": "Web attack on ubuntu (DVWA) from 203.0.113.45",
+  "description": "Gobuster directory brute force (rule 100210) followed by multiple SQL injection attempts (rule 100211, level 12) against DVWA on agent 002.\nAttacker IP: 203.0.113.45\nLayer 1: IP blocked on pfSense P2. Layer 2: this case.",
+  "severity": 3,
+  "severityLabel": "HIGH",
+  "startDate": 1796020413000,
+  "tags": [
+   "client-b",
+   "web-attack",
+   "T1190",
+   "T1595",
+   "auto-blocked"
+  ],
+  "flag": false,
+  "status": "New",
+  "stage": "New",
+  "assignee": "analyst@broyat.local",
+  "summary": null,
+  "impactStatus": null,
+  "extraData": {
+   "observableStats": {
+    "total": 1
+   }
+  },
+  "newDate": 1796020413000
+ },
+ {
+  "_id": "~41691552",
+  "_type": "Case",
+  "_createdBy": "shuffle@broyat.local",
+  "_createdAt": 1795867200000,
+  "tlp": 2,
+  "tlpLabel": "AMBER",
+  "pap": 2,
+  "papLabel": "AMBER",
+  "customFields": [],
+  "number": 4,
+  "title": "Suspicious POS logons (client-a)",
+  "description": "Investigate repeated logon failures.",
+  "severity": 2,
+  "severityLabel": "MEDIUM",
+  "startDate": 1795867200000,
+  "tags": [
+   "client-a",
+   "windows"
+  ],
+  "flag": false,
+  "status": "InProgress",
+  "stage": "InProgress",
+  "assignee": "analyst@broyat.local",
+  "summary": null,
+  "impactStatus": null,
+  "extraData": {
+   "observableStats": {
+    "total": 1
+   }
+  },
+  "newDate": 1795867200000
+ },
+ {
+  "_id": "~41022477",
+  "_type": "Case",
+  "_createdBy": "shuffle@broyat.local",
+  "_createdAt": 1795780800000,
+  "tlp": 2,
+  "tlpLabel": "AMBER",
+  "pap": 2,
+  "papLabel": "AMBER",
+  "customFields": [],
+  "number": 9,
+  "title": "Web attack on ubuntu (DVWA) from 192.0.2.150",
+  "description": "SQL injection attempts against DVWA. Confirmed, attacker blocked, DVWA patched.",
+  "severity": 3,
+  "severityLabel": "HIGH",
+  "startDate": 1795780800000,
+  "tags": [
+   "client-b",
+   "web-attack",
+   "T1190",
+   "auto-blocked"
+  ],
+  "flag": false,
+  "status": "TruePositive",
+  "stage": "Closed",
+  "assignee": "analyst@broyat.local",
+  "summary": null,
+  "impactStatus": null,
+  "extraData": {
+   "observableStats": {
+    "total": 1
+   }
+  },
+  "newDate": 1795780800000,
+  "endDate": 1795867200000
+ }
+]

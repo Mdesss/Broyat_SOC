@@ -1,0 +1,11 @@
+{
+ "code": 200,
+ "status": "ok",
+ "response_id": "SUCCESS",
+ "message": "",
+ "data": {
+  "command": "pfctl -t wazuh_blocklist -T show",
+  "output": "   172.20.10.3\n   198.51.100.23\n   203.0.113.45\n"
+ },
+ "_links": []
+}

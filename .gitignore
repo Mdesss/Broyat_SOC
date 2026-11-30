@@ -4,6 +4,13 @@
 *.key
 *.crt
 secrets/
+*.p12
+*.pfx
+id_rsa*
+*.sqlite
+*.sqlite3
+.env.*
+!.env.example
 
 # python
 __pycache__/
@@ -15,6 +22,7 @@ node_modules/
 
 # editor / os
 .vscode/
-.DS_Store*.db
+.DS_Store
 
 *.db
+.pytest_cache/

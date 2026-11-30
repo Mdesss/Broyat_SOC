@@ -1,0 +1,165 @@
+{
+ "data": {
+  "affected_items": [
+   {
+    "id": "000",
+    "name": "wazuh-server",
+    "ip": "127.0.0.1",
+    "registerIP": "any",
+    "status": "active",
+    "status_code": 0,
+    "node_name": "node01",
+    "dateAdd": "2026-10-01T12:00:00+00:00",
+    "manager": "wazuh-server",
+    "version": "Wazuh v4.14.6",
+    "os": {
+     "arch": "x86_64",
+     "codename": "Noble Numbat",
+     "major": "24",
+     "minor": "04",
+     "name": "Ubuntu",
+     "platform": "ubuntu",
+     "uname": "Linux |wazuh-server |6.8.0-49-generic |#49-Ubuntu SMP |x86_64",
+     "version": "24.04.1 LTS"
+    },
+    "lastKeepAlive": "9999-12-31T23:59:59+00:00",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b"
+   },
+   {
+    "id": "001",
+    "name": "DESKTOP-CLIENTB",
+    "ip": "100.100.100.115",
+    "registerIP": "any",
+    "status": "active",
+    "status_code": 0,
+    "node_name": "node01",
+    "dateAdd": "2026-11-10T12:00:00+00:00",
+    "manager": "wazuh-server",
+    "group": [
+     "client-b"
+    ],
+    "group_config_status": "synced",
+    "version": "Wazuh v4.14.6",
+    "os": {
+     "build": "19045",
+     "major": "10",
+     "minor": "0",
+     "name": "Microsoft Windows 10 Pro",
+     "platform": "windows",
+     "uname": "Microsoft Windows 10 Pro",
+     "version": "10.0.19045.5131"
+    },
+    "lastKeepAlive": "2026-11-30T11:59:42+00:00",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b"
+   },
+   {
+    "id": "002",
+    "name": "ubuntu",
+    "ip": "100.100.100.112",
+    "registerIP": "any",
+    "status": "active",
+    "status_code": 0,
+    "node_name": "node01",
+    "dateAdd": "2026-11-09T12:00:00+00:00",
+    "manager": "wazuh-server",
+    "group": [
+     "client-b"
+    ],
+    "group_config_status": "synced",
+    "version": "Wazuh v4.14.6",
+    "os": {
+     "arch": "x86_64",
+     "codename": "Jammy Jellyfish",
+     "major": "22",
+     "minor": "04",
+     "name": "Ubuntu",
+     "platform": "ubuntu",
+     "uname": "Linux |ubuntu |5.15.0-126-generic |#136-Ubuntu SMP |x86_64",
+     "version": "22.04.5 LTS"
+    },
+    "lastKeepAlive": "2026-11-30T11:59:53+00:00",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b"
+   },
+   {
+    "id": "003",
+    "name": "clienta-pos",
+    "ip": "10.10.20.31",
+    "registerIP": "any",
+    "status": "active",
+    "status_code": 0,
+    "node_name": "node01",
+    "dateAdd": "2026-11-16T12:00:00+00:00",
+    "manager": "wazuh-server",
+    "group": [
+     "client-a"
+    ],
+    "group_config_status": "synced",
+    "version": "Wazuh v4.14.6",
+    "os": {
+     "build": "22631",
+     "major": "10",
+     "minor": "0",
+     "name": "Microsoft Windows 11 Pro",
+     "platform": "windows",
+     "uname": "Microsoft Windows 11 Pro",
+     "version": "10.0.22631.4460"
+    },
+    "lastKeepAlive": "2026-11-30T11:59:35+00:00",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b"
+   },
+   {
+    "id": "004",
+    "name": "clientb-laptop",
+    "ip": "any",
+    "registerIP": "any",
+    "status": "never_connected",
+    "status_code": 4,
+    "node_name": "node01",
+    "dateAdd": "2026-11-30T11:00:00+00:00",
+    "manager": "wazuh-server",
+    "group": [
+     "client-b"
+    ],
+    "group_config_status": "not synced"
+   },
+   {
+    "id": "005",
+    "name": "clientb-fileserver",
+    "ip": "100.100.100.120",
+    "registerIP": "any",
+    "status": "disconnected",
+    "status_code": 1,
+    "node_name": "node01",
+    "dateAdd": "2026-11-12T12:00:00+00:00",
+    "manager": "wazuh-server",
+    "group": [
+     "client-b"
+    ],
+    "group_config_status": "not synced",
+    "version": "Wazuh v4.14.6",
+    "os": {
+     "arch": "x86_64",
+     "codename": "Focal Fossa",
+     "major": "20",
+     "minor": "04",
+     "name": "Ubuntu",
+     "platform": "ubuntu",
+     "uname": "Linux |clientb-fileserver |5.4.0-200-generic |#220-Ubuntu SMP |x86_64",
+     "version": "20.04.6 LTS"
+    },
+    "lastKeepAlive": "2026-11-30T06:49:50+00:00",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b"
+   }
+  ],
+  "total_affected_items": 6,
+  "total_failed_items": 0,
+  "failed_items": []
+ },
+ "message": "All selected agents information was returned",
+ "error": 0
+}

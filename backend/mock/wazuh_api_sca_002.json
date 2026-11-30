@@ -1,0 +1,25 @@
+{
+ "data": {
+  "affected_items": [
+   {
+    "name": "CIS Ubuntu Linux 22.04 LTS Benchmark v1.0.0.",
+    "policy_id": "cis_ubuntu22-04",
+    "description": "This document provides prescriptive guidance for establishing a secure configuration posture.",
+    "references": "https://www.cisecurity.org/cis-benchmarks/",
+    "pass": 98,
+    "fail": 79,
+    "invalid": 14,
+    "total_checks": 191,
+    "score": 55,
+    "start_scan": "2026-11-30T05:59:20+00:00",
+    "end_scan": "2026-11-30T06:00:00+00:00",
+    "hash_file": "ef335522ba364459da292d8e84e3eed753950eb72c7a02a4fe26b4a35699136a"
+   }
+  ],
+  "total_affected_items": 1,
+  "total_failed_items": 0,
+  "failed_items": []
+ },
+ "message": "All selected sca information was returned",
+ "error": 0
+}

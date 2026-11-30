@@ -180,9 +180,9 @@ def approve_machine(
 
 
 # ---- Clients: create, rename, install commands ----
-import os
-
 from fastapi import Request
+
+import settings
 
 from db import ClientProfile
 
@@ -260,10 +260,10 @@ def install_commands(
 ):
     if name == "default" or name not in _known_clients():
         raise HTTPException(status_code=404, detail="No such client")
-    password = os.environ.get("WAZUH_ENROLL_PASSWORD", "")
+    password = settings.WAZUH_ENROLL_PASSWORD
     if len(password) < 16:
         raise HTTPException(status_code=503, detail="Enrollment password is not configured")
-    host = os.environ.get("YEAM_MANAGER_HOST") or request.url.hostname or ""
+    host = settings.MANAGER_HOST or request.url.hostname or ""
     if not re.match(r"^[A-Za-z0-9.-]{1,100}$", host):
         raise HTTPException(status_code=500, detail="Manager address is not configured")
     extra = " WAZUH_AGENT_NAME='" + agent_name + "'" if agent_name else ""

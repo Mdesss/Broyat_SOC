@@ -1,0 +1,122 @@
+[
+ {
+  "type": "workflow",
+  "status": "FINISHED",
+  "start": "22bf7e79-6a3d-4e09-05d2-e32762386bd2",
+  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"Multiple SQL injection attempts from 203.0.113.45\", \"text\": \"203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"\", \"rule_id\": \"100211\", \"timestamp\": \"2026-11-30T06:33:25.251+0000\", \"id\": \"1796020405.1022194\", \"all_fields\": {\"timestamp\": \"2026-11-30T06:33:25.251+0000\", \"rule\": {\"level\": 12, \"description\": \"Multiple SQL injection attempts from 203.0.113.45\", \"id\": \"100211\", \"firedtimes\": 2, \"mail\": true, \"groups\": [\"local\", \"web\", \"accesslog\", \"attack\", \"sql_injection\"], \"mitre\": {\"id\": [\"T1190\"], \"tactic\": [\"Initial Access\"], \"technique\": [\"Exploit Public-Facing Application\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1796020405.1022194\", \"decoder\": {\"name\": \"web-accesslog\"}, \"location\": \"/var/log/apache2/access.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-30T06:33:25.251Z\", \"data\": {\"protocol\": \"GET\", \"srcip\": \"203.0.113.45\", \"id\": \"200\", \"url\": \"/dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit\"}, \"full_log\": \"203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"\"}}",
+  "execution_id": "5ba11d2a-7232-c703-bf8a-8eeff64d6bd0",
+  "execution_source": "webhook",
+  "execution_org": "shuffle",
+  "workflow_id": "17cffba6-0a1e-4192-8400-dba7181b2333",
+  "workflow": {
+   "id": "17cffba6-0a1e-4192-8400-dba7181b2333",
+   "name": "Web attack - 2 layer response",
+   "description": "",
+   "org_id": "shuffle"
+  },
+  "last_node": "4a05a2e5-c5b8-e906-0be4-283bf490aa89",
+  "authorization": "2301cda2-c782-e7a9-6393-ba5f7dc4428c",
+  "result": "{\"success\": true, \"reason\": \"\"}",
+  "started_at": 1796020407,
+  "completed_at": 1796020414,
+  "project_id": "shuffle",
+  "results": [
+   {
+    "action": {
+     "label": "Parse alert",
+     "app_name": "Shuffle Tools",
+     "id": "22bf7e79-6a3d-4e09-05d2-e32762386bd2"
+    },
+    "execution_id": "5ba11d2a-7232-c703-bf8a-8eeff64d6bd0",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796020407,
+    "completed_at": 1796020408,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Layer 1: block IP on pfSense P2",
+     "app_name": "http",
+     "id": "c54a75f9-213c-7e12-3a99-b5a91142bf88"
+    },
+    "execution_id": "5ba11d2a-7232-c703-bf8a-8eeff64d6bd0",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796020408,
+    "completed_at": 1796020410,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Layer 2: create TheHive case",
+     "app_name": "TheHive",
+     "id": "8eb3edef-a40d-cdab-8d24-a58490a129c6"
+    },
+    "execution_id": "5ba11d2a-7232-c703-bf8a-8eeff64d6bd0",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796020410,
+    "completed_at": 1796020413,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Notify Telegram BroyatSOC",
+     "app_name": "Telegram",
+     "id": "4a05a2e5-c5b8-e906-0be4-283bf490aa89"
+    },
+    "execution_id": "5ba11d2a-7232-c703-bf8a-8eeff64d6bd0",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796020413,
+    "completed_at": 1796020414,
+    "status": "SUCCESS"
+   }
+  ]
+ },
+ {
+  "type": "workflow",
+  "status": "ABORTED",
+  "start": "bec11629-0b82-e6c5-8c2c-3f42867e43cd",
+  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"Gobuster directory brute force from 192.0.2.77\", \"text\": \"192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"\", \"rule_id\": \"100210\", \"timestamp\": \"2026-11-30T03:00:30.986+0000\", \"id\": \"1796007630.1030414\", \"all_fields\": {\"timestamp\": \"2026-11-30T03:00:30.986+0000\", \"rule\": {\"level\": 10, \"description\": \"Gobuster directory brute force from 192.0.2.77\", \"id\": \"100210\", \"firedtimes\": 27, \"mail\": false, \"groups\": [\"local\", \"web\", \"accesslog\", \"web_scan\"], \"mitre\": {\"id\": [\"T1595.003\"], \"tactic\": [\"Reconnaissance\"], \"technique\": [\"Wordlist Scanning\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1796007630.1030414\", \"decoder\": {\"name\": \"web-accesslog\"}, \"location\": \"/var/log/apache2/access.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-30T03:00:30.986Z\", \"data\": {\"protocol\": \"GET\", \"srcip\": \"192.0.2.77\", \"id\": \"404\", \"url\": \"/dvwa/secret\"}, \"full_log\": \"192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"\"}}",
+  "execution_id": "140685e1-e6cd-bac2-1486-ce3da39338b7",
+  "execution_source": "webhook",
+  "execution_org": "shuffle",
+  "workflow_id": "17cffba6-0a1e-4192-8400-dba7181b2333",
+  "workflow": {
+   "id": "17cffba6-0a1e-4192-8400-dba7181b2333",
+   "name": "Web attack - 2 layer response",
+   "description": "",
+   "org_id": "shuffle"
+  },
+  "last_node": "65b02efd-cbbc-3464-b6cb-c53f5d0daef6",
+  "authorization": "7a6527f8-dfa0-0e7e-7291-14c92a2423b6",
+  "result": "{\"success\": false, \"reason\": \"Timeout connecting to 172.20.10.9:443\"}",
+  "started_at": 1796007632,
+  "completed_at": 1796007636,
+  "project_id": "shuffle",
+  "results": [
+   {
+    "action": {
+     "label": "Parse alert",
+     "app_name": "Shuffle Tools",
+     "id": "bec11629-0b82-e6c5-8c2c-3f42867e43cd"
+    },
+    "execution_id": "140685e1-e6cd-bac2-1486-ce3da39338b7",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796007632,
+    "completed_at": 1796007633,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Layer 1: block IP on pfSense P2",
+     "app_name": "http",
+     "id": "65b02efd-cbbc-3464-b6cb-c53f5d0daef6"
+    },
+    "execution_id": "140685e1-e6cd-bac2-1486-ce3da39338b7",
+    "result": "{\"success\": false, \"reason\": \"Timeout connecting to 172.20.10.9:443\"}",
+    "started_at": 1796007633,
+    "completed_at": 1796007636,
+    "status": "FAILURE"
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+{
+ "code": 200,
+ "status": "ok",
+ "response_id": "SUCCESS",
+ "message": "",
+ "data": {
+  "command": "pfctl -t wazuh_blocklist -T delete 0.0.0.0",
+  "output": "1/1 addresses deleted.\n"
+ },
+ "_links": []
+}

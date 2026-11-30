@@ -1,0 +1,22 @@
+{
+ "versions": {
+  "Scalligraph": "5.2.16-1",
+  "TheHive": "5.2.16-1",
+  "Play": "2.8.x"
+ },
+ "config": {
+  "protectDownloadsWith": "malware",
+  "authType": [
+   "session",
+   "local",
+   "key"
+  ],
+  "capabilities": [
+   "changePassword",
+   "setPassword",
+   "authByKey",
+   "mfa"
+  ],
+  "ssoAutoLogin": false
+ }
+}

@@ -1,5 +1,4 @@
 import datetime as dt
-import os
 
 import jwt
 from argon2 import PasswordHasher
@@ -8,6 +7,7 @@ from fastapi import Depends, HTTPException, Path
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+import settings
 from db import User, get_db
 
 ALGORITHM = "HS256"
@@ -22,7 +22,7 @@ oauth2 = OAuth2PasswordBearer(tokenUrl="/login")
 
 
 def secret():
-    s = os.environ.get("JWT_SECRET", "")
+    s = settings.JWT_SECRET
     if len(s) < 32:
         raise RuntimeError("JWT_SECRET is missing or too short (need 32+ characters)")
     return s

@@ -1,0 +1,146 @@
+[
+ {
+  "type": "workflow",
+  "status": "FINISHED",
+  "start": "3297f1a2-8e18-5dfe-f0e4-ee515e0e220b",
+  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"SSH brute force from 172.20.10.3\", \"text\": \"Nov 30 09:51:30 ubuntu sshd[24190]: Invalid user admin from 172.20.10.3 port 51290\", \"rule_id\": \"100100\", \"timestamp\": \"2026-11-30T09:51:30.842+0000\", \"id\": \"1796032290.1009453\", \"all_fields\": {\"timestamp\": \"2026-11-30T09:51:30.842+0000\", \"rule\": {\"level\": 10, \"description\": \"SSH brute force from 172.20.10.3\", \"id\": \"100100\", \"firedtimes\": 24, \"mail\": false, \"groups\": [\"local\", \"syslog\", \"sshd\", \"brute_force\"], \"mitre\": {\"id\": [\"T1110\"], \"tactic\": [\"Credential Access\"], \"technique\": [\"Brute Force\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1796032290.1009453\", \"decoder\": {\"name\": \"sshd\"}, \"location\": \"/var/log/auth.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-30T09:51:30.842Z\", \"data\": {\"srcip\": \"172.20.10.3\", \"srcport\": \"51290\", \"srcuser\": \"admin\"}, \"full_log\": \"Nov 30 09:51:30 ubuntu sshd[24190]: Invalid user admin from 172.20.10.3 port 51290\"}}",
+  "execution_id": "ae85fe24-b09c-b0bf-3701-914ff230dcc9",
+  "execution_source": "webhook",
+  "execution_org": "shuffle",
+  "workflow_id": "10e929ab-c4fb-4942-a813-aa67a2a63ac9",
+  "workflow": {
+   "id": "10e929ab-c4fb-4942-a813-aa67a2a63ac9",
+   "name": "SSH brute force",
+   "description": "",
+   "org_id": "shuffle"
+  },
+  "last_node": "36fdb336-7358-a9ff-3b1e-ecef04bd2ba0",
+  "authorization": "c0911967-c963-a017-c4e3-d217aeacb95a",
+  "result": "{\"success\": true, \"reason\": \"\"}",
+  "started_at": 1796032292,
+  "completed_at": 1796032300,
+  "project_id": "shuffle",
+  "results": [
+   {
+    "action": {
+     "label": "Parse alert",
+     "app_name": "Shuffle Tools",
+     "id": "3297f1a2-8e18-5dfe-f0e4-ee515e0e220b"
+    },
+    "execution_id": "ae85fe24-b09c-b0bf-3701-914ff230dcc9",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796032292,
+    "completed_at": 1796032295,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Block IP on pfSense P2",
+     "app_name": "http",
+     "id": "cb646a9e-4c2c-7c61-57d4-b0e2bfe19090"
+    },
+    "execution_id": "ae85fe24-b09c-b0bf-3701-914ff230dcc9",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796032295,
+    "completed_at": 1796032298,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Create TheHive alert",
+     "app_name": "TheHive",
+     "id": "77d3835a-18c1-d597-e311-536d4703c67d"
+    },
+    "execution_id": "ae85fe24-b09c-b0bf-3701-914ff230dcc9",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796032298,
+    "completed_at": 1796032299,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Notify Telegram BroyatSOC",
+     "app_name": "Telegram",
+     "id": "36fdb336-7358-a9ff-3b1e-ecef04bd2ba0"
+    },
+    "execution_id": "ae85fe24-b09c-b0bf-3701-914ff230dcc9",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1796032299,
+    "completed_at": 1796032300,
+    "status": "SUCCESS"
+   }
+  ]
+ },
+ {
+  "type": "workflow",
+  "status": "FINISHED",
+  "start": "8c45697d-724b-1f74-c887-f368e8ee1b72",
+  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"SSH brute force from 198.51.100.23\", \"text\": \"Nov 29 17:41:30 ubuntu sshd[24190]: Invalid user admin from 198.51.100.23 port 51290\", \"rule_id\": \"100100\", \"timestamp\": \"2026-11-29T17:41:30.800+0000\", \"id\": \"1795974090.1026578\", \"all_fields\": {\"timestamp\": \"2026-11-29T17:41:30.800+0000\", \"rule\": {\"level\": 10, \"description\": \"SSH brute force from 198.51.100.23\", \"id\": \"100100\", \"firedtimes\": 36, \"mail\": false, \"groups\": [\"local\", \"syslog\", \"sshd\", \"brute_force\"], \"mitre\": {\"id\": [\"T1110\"], \"tactic\": [\"Credential Access\"], \"technique\": [\"Brute Force\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1795974090.1026578\", \"decoder\": {\"name\": \"sshd\"}, \"location\": \"/var/log/auth.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-29T17:41:30.800Z\", \"data\": {\"srcip\": \"198.51.100.23\", \"srcport\": \"51290\", \"srcuser\": \"admin\"}, \"full_log\": \"Nov 29 17:41:30 ubuntu sshd[24190]: Invalid user admin from 198.51.100.23 port 51290\"}}",
+  "execution_id": "02eeee2c-0ab8-e35b-0593-7b22aa38df31",
+  "execution_source": "webhook",
+  "execution_org": "shuffle",
+  "workflow_id": "10e929ab-c4fb-4942-a813-aa67a2a63ac9",
+  "workflow": {
+   "id": "10e929ab-c4fb-4942-a813-aa67a2a63ac9",
+   "name": "SSH brute force",
+   "description": "",
+   "org_id": "shuffle"
+  },
+  "last_node": "e3d51f19-7cf0-21d0-926c-bb91f79e4078",
+  "authorization": "256f06ce-9de0-b088-6bd8-7059bf2453bf",
+  "result": "{\"success\": true, \"reason\": \"\"}",
+  "started_at": 1795974092,
+  "completed_at": 1795974099,
+  "project_id": "shuffle",
+  "results": [
+   {
+    "action": {
+     "label": "Parse alert",
+     "app_name": "Shuffle Tools",
+     "id": "8c45697d-724b-1f74-c887-f368e8ee1b72"
+    },
+    "execution_id": "02eeee2c-0ab8-e35b-0593-7b22aa38df31",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1795974092,
+    "completed_at": 1795974094,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Block IP on pfSense P2",
+     "app_name": "http",
+     "id": "017b03f2-d105-0108-78e9-970af81c545e"
+    },
+    "execution_id": "02eeee2c-0ab8-e35b-0593-7b22aa38df31",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1795974094,
+    "completed_at": 1795974096,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Create TheHive alert",
+     "app_name": "TheHive",
+     "id": "3acce600-2822-b080-d935-840f417b7cc5"
+    },
+    "execution_id": "02eeee2c-0ab8-e35b-0593-7b22aa38df31",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1795974096,
+    "completed_at": 1795974098,
+    "status": "SUCCESS"
+   },
+   {
+    "action": {
+     "label": "Notify Telegram BroyatSOC",
+     "app_name": "Telegram",
+     "id": "e3d51f19-7cf0-21d0-926c-bb91f79e4078"
+    },
+    "execution_id": "02eeee2c-0ab8-e35b-0593-7b22aa38df31",
+    "result": "{\"success\": true, \"reason\": \"\"}",
+    "started_at": 1795974098,
+    "completed_at": 1795974099,
+    "status": "SUCCESS"
+   }
+  ]
+ }
+]

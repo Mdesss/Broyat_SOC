@@ -1,0 +1,29 @@
+{
+ "data": {
+  "affected_items": [
+   {
+    "name": "client-a",
+    "count": 1,
+    "mergedSum": "1f8a2b3c4d5e6f708192a3b4c5d6e7f8",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00"
+   },
+   {
+    "name": "client-b",
+    "count": 4,
+    "mergedSum": "8a3e1b54bb3c0f4c84a6c8b5ee9b6c4b",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00"
+   },
+   {
+    "name": "default",
+    "count": 0,
+    "mergedSum": "ef6e3b3f1d5c4f2b8b2c1d0e9f8a7b6c",
+    "configSum": "ab73af41699f13fdd81903b5f23d8d00"
+   }
+  ],
+  "total_affected_items": 3,
+  "total_failed_items": 0,
+  "failed_items": []
+ },
+ "message": "All selected groups information was returned",
+ "error": 0
+}
