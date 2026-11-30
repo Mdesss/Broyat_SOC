@@ -80,6 +80,8 @@ def _slim(kind, it):
 
 
 def _steps(kind, tag, start=0, size=25, since_ms=None):
+    # VERIFY TOMORROW: TheHive 5 query syntax: {"_name":"filter","_eq":{"_field":"tags","_value":...}},
+    # {"_name":"sort","_fields":[{"_createdAt":"desc"}]}, {"_name":"page","from":0,"to":25,"extraData":[...]}.
     flt = {"_eq": {"_field": "tags", "_value": tag}}
     if since_ms is not None:
         flt = {"_and": [flt, {"_gte": {"_field": "_createdAt", "_value": since_ms}}]}
@@ -101,6 +103,7 @@ def list_items(client, kind, page=0, size=25):
 
 
 def _open(item):
+    # VERIFY TOMORROW: TheHive 5 "stage" is New / InProgress / Closed; older items may only have "status".
     stage = (item.get("stage") or "").lower()
     status = (item.get("status") or "").lower()
     if stage:
