@@ -19,12 +19,14 @@
       tr.appendChild(el("td", "", m.name));
       tr.appendChild(el("td", "", m.client));
       tr.appendChild(el("td", "", m.ip || ""));
-      tr.appendChild(el("td", "t", m.added ? fixTime(m.added) : ""));
+      tr.appendChild(el("td", "time", m.added ? fixTime(m.added) : ""));
       const td = el("td");
-      const b = el("button", "primary", "Approve");
+      const b = el("button", "btn primary sm", "Approve");
       b.type = "button";
       b.addEventListener("click", async () => {
-        if (!confirm("Approve " + m.name + " for client " + m.client + "?")) return;
+        const ok = await confirmModal({ title: "Approve " + m.name + " for client " + m.client + "?",
+          text: "Its alerts will count for this client and its users will see it.", ok: "Approve", danger: false });
+        if (!ok) return;
         b.disabled = true;
         try {
           await api("/admin/pending/" + encodeURIComponent(m.client) + "/" + encodeURIComponent(m.agent_id) + "/approve", { method: "POST" });

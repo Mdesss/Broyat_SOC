@@ -377,9 +377,11 @@ def respond_callback(
 def client_timeline(
     name: str = Depends(auth.client_access),
     hours: int = Query(24, ge=1, le=48),
+    user: User = Depends(auth.current_user),
 ):
     ids = [a["id"] for a in wazuh.client_agents(name)]
-    return wazuh.alert_timeline(ids, hours)
+    # the client role only ever sees level 7+, so its chart counts the same alerts
+    return wazuh.alert_timeline(ids, hours, CLIENT_MIN_LEVEL if user.role == "client" else 0)
 
 
 # ---- IP lookup details ----
@@ -482,8 +484,9 @@ def top_attackers(
 def client_mitre(
     name: str = Depends(auth.client_access),
     hours: int = Query(24, ge=1, le=168),
+    user: User = Depends(auth.current_user),
 ):
-    return wazuh.top_mitre(_agent_ids(name), hours)
+    return wazuh.top_mitre(_agent_ids(name), hours, min_level=CLIENT_MIN_LEVEL if user.role == "client" else 0)
 
 
 @app.get("/clients/{name}/incidents")

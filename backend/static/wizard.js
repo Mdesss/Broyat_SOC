@@ -99,7 +99,7 @@
       row.appendChild(el("div", "muted", (os === "windows" ? "PowerShell as Administrator" : "Terminal") + " · step " + (i + 1)));
       const code = el("div", "codebox", c);
       row.appendChild(code);
-      const b = el("button", "ghost", "Copy");
+      const b = el("button", "btn sm", "Copy");
       b.type = "button";
       b.addEventListener("click", () => copy(code, b));
       row.appendChild(b);
@@ -118,7 +118,7 @@
       tr.appendChild(el("td", "", m.name));
       tr.appendChild(el("td", "", m.ip || ""));
       const td = el("td");
-      const b = el("button", "primary", "Approve");
+      const b = el("button", "btn primary sm", "Approve");
       b.type = "button";
       b.addEventListener("click", async () => {
         b.disabled = true;
@@ -153,7 +153,7 @@
   $("wiz-id").addEventListener("input", () => { idTouched = true; });
   document.querySelectorAll(".tabs3 button").forEach((b) => b.addEventListener("click", () => {
     os = b.dataset.os;
-    document.querySelectorAll(".tabs3 button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tabs3 button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
     renderCmds();
   }));
   new MutationObserver(() => {

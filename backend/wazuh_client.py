@@ -209,6 +209,10 @@ def _slim(src):
     }
 
 
+def _min_level(n):
+    return [{"range": {"rule.level": {"gte": n}}}] if n else []
+
+
 def _base_query(agent_ids, hours=None, threats_only=True, extra=None):
     filters = []
     if agent_ids is not None:
@@ -332,7 +336,7 @@ def alerts_since(ts, min_level, n=50):
     return out
 
 
-def alert_timeline(agent_ids, hours=24):
+def alert_timeline(agent_ids, hours=24, min_level=0):
     """Alerts per hour for the last N hours (posture checks excluded), oldest first."""
     now_h = int(time.time() // 3600) * 3600
     slots = [now_h - 3600 * i for i in range(hours - 1, -1, -1)]
@@ -340,7 +344,7 @@ def alert_timeline(agent_ids, hours=24):
     if agent_ids:
         body = {
             "size": 0,
-            "query": _base_query(agent_ids, hours),
+            "query": _base_query(agent_ids, hours, extra=_min_level(min_level)),
             "aggs": {"h": {"date_histogram": {"field": "@timestamp", "fixed_interval": "1h"}}},
         }
         for b in _aggs(_search(body), "h").get("buckets") or []:
@@ -408,13 +412,13 @@ def top_attackers(agent_ids, hours=24, size=10):
     return out
 
 
-def top_mitre(agent_ids, hours=24, size=10):
+def top_mitre(agent_ids, hours=24, size=10, min_level=0):
     """Top MITRE technique IDs with their names."""
     if not agent_ids:
         return []
     body = {
         "size": 0,
-        "query": _base_query(agent_ids, hours),
+        "query": _base_query(agent_ids, hours, extra=_min_level(min_level)),
         "aggs": {"t": {
             "terms": {"field": "rule.mitre.id", "size": size},
             "aggs": {"max_level": {"max": {"field": "rule.level"}}},
@@ -427,7 +431,7 @@ def top_mitre(agent_ids, hours=24, size=10):
     # alerts per technique and pair them up by position.
     names = {}
     sample = {"size": 300, "_source": ["rule.mitre.id", "rule.mitre.technique"],
-              "query": _base_query(agent_ids, hours, extra=[
+              "query": _base_query(agent_ids, hours, extra=_min_level(min_level) + [
                   {"terms": {"rule.mitre.id": [str(b.get("key")) for b in buckets]}}])}
     for s in _hits(_search(sample)):
         m = (s.get("rule") or {}).get("mitre") or {}

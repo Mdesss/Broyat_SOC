@@ -1,279 +1,956 @@
+"use strict";
+/* Broyat SOC — pages: Overview, Alerts, Incidents, Response, Attack story, Machines, Admin health.
+   Every widget has 4 states (loading skeleton, friendly empty, upstream error, data). */
 (() => {
-  "use strict";
-  Object.assign(T.en, {
-    nav_overview: "Overview", nav_alerts: "Alerts", nav_machines: "Machines",
-    pg_alerts: "Alerts", pg_machines: "Machines", search: "Search alerts...",
-    status: "Status", os: "System", d_rule: "Rule", d_check: "Check", d_result: "Result",
-    d_event: "Windows event", d_ip: "Source IP", d_logon: "Logon type",
-    d_mean: "What this means", d_msg: "Details",
-    hint_low: "Informational. No action needed unless it keeps repeating.",
-    hint_med: "Worth a look when you have time. Check whether the activity was expected.",
-    hint_high: "Review soon. Confirm with the machine's owner whether this was expected.",
-    hint_crit: "Act now: treat this as a possible incident and escalate.",
-  });
-  Object.assign(T.km, {
-    nav_overview: "ទិដ្ឋភាពទូទៅ", nav_alerts: "ការជូនដំណឹង", nav_machines: "ម៉ាស៊ីន",
-    pg_alerts: "ការជូនដំណឹង", pg_machines: "ម៉ាស៊ីន", search: "ស្វែងរកការជូនដំណឹង...",
-    status: "ស្ថានភាព", os: "ប្រព័ន្ធ", d_rule: "ច្បាប់", d_check: "ការត្រួតពិនិត្យ",
-    d_result: "លទ្ធផល", d_event: "ព្រឹត្តិការណ៍ Windows", d_ip: "IP ប្រភព",
-    d_logon: "ប្រភេទចូលប្រើ", d_mean: "អត្ថន័យ", d_msg: "ព័ត៌មានលម្អិត",
-  });
-  const tx = (k) => T[lang][k] || T.en[k] || k;
+  const C = () => "/clients/" + encClient();
 
-  // Plain-language notes for techniques we have seen so far (my wording, not MITRE's).
-  const MEANING = {
-    T1098: "Account manipulation: an account's permissions or attributes were changed.",
-    T1484: "Policy modification: privileges or group policy settings were changed.",
-    "T1562.001": "Defense evasion: a security tool was disabled or changed.",
-  };
+  // One fetch per path per page load (KPI tiles and widgets share data).
+  let memo = {};
+  const get = (path) => (memo[path] = memo[path] || getJSON(path));
+  const resetMemo = () => { memo = {}; };
 
-  const PAGES = ["overview", "alerts", "machines", "admin"];
-  let acat = "threats", alist = [], current = "overview";
-
-  function route() {
-    const h = location.hash.slice(1);
-    current = PAGES.includes(h) ? h : "overview";
-    PAGES.forEach((p) => $("page-" + p).classList.toggle("on", p === current));
-    document.querySelectorAll(".side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.page === current));
-    load();
+  function td(content, cls) {
+    const c = el("td", cls || "");
+    if (content instanceof Node) c.appendChild(content); else if (content != null) c.textContent = content;
+    return c;
   }
-
-  function load() {
-    if (!token || !$("client").value) return;
-    if (current === "alerts") loadAlertsPage();
-    if (current === "machines") loadMachinesPage();
-  }
-
-  async function loadAlertsPage() {
-    const e = encodeURIComponent($("client").value);
-    const q = new URLSearchParams({ limit: "100", min_level: $("a-lvl").value, category: acat });
-    try {
-      const r = await api("/clients/" + e + "/alerts?" + q);
-      if (!r.ok) return;
-      alist = await r.json();
-      renderAlerts();
-    } catch (x) { /* session expired: logout() already ran */ }
-  }
-
-  function renderAlerts() {
-    const q = $("a-q").value.trim().toLowerCase();
-    const rows = $("a-rows");
-    rows.replaceChildren();
-    const list = q
-      ? alist.filter((a) => [a.description, a.agent, a.win_subject_user, a.win_target_user, a.check_title]
-          .filter(Boolean).join(" ").toLowerCase().includes(q))
-      : alist;
-    $("a-empty").classList.toggle("hide", list.length > 0);
-    $("a-count").textContent = list.length + " " + t("alerts");
-    list.forEach((a) => {
-      const tr = el("tr", "click");
-      tr.tabIndex = 0;
-      tr.appendChild(el("td", "t", fixTime(a.time)));
-      const lv = el("td");
-      lv.appendChild(el("span", "pill " + levelClass(a.level), a.level));
-      tr.appendChild(lv);
-      tr.appendChild(el("td", "", a.agent));
-      const d = el("td", "", a.description || "");
-      if (a.check_result) d.appendChild(el("span", "tag", a.check_result));
-      tr.appendChild(d);
-      tr.appendChild(el("td", "col-who", [a.win_subject_user, a.win_target_user].filter(Boolean).join(" → ")));
-      tr.addEventListener("click", () => openDrawer(a));
-      tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openDrawer(a); });
-      rows.appendChild(tr);
-    });
-  }
-
-  Object.assign(T.en, {
-    m_alerts: "Alerts (24h)", m_posture: "Posture", m_added: "Added", m_ip: "IP address",
-    m_agent: "Agent version", m_pass: "Passed", m_fail: "Failed", m_scan: "Last scan",
-    m_policy: "Policy", m_sev: "Alerts in the last 24 hours",
-  });
-  Object.assign(T.km, {
-    m_alerts: "ការជូនដំណឹង (២៤ ម៉ោង)", m_posture: "សុវត្ថិភាព", m_added: "បានបន្ថែម",
-    m_ip: "អាសយដ្ឋាន IP", m_agent: "កំណែភ្នាក់ងារ", m_pass: "ជាប់", m_fail: "ធ្លាក់",
-    m_scan: "ការស្កេនចុងក្រោយ", m_policy: "គោលការណ៍", m_sev: "ការជូនដំណឹងក្នុង ២៤ ម៉ោងចុងក្រោយ",
-  });
-  let mlist = [];
-
-  async function loadMachinesPage() {
-    const e = encodeURIComponent($("client").value);
-    try {
-      const r = await api("/clients/" + e + "/machines");
-      if (!r.ok) return;
-      mlist = await r.json();
-      renderMachines();
-    } catch (x) { /* session expired */ }
-  }
-
-  function postureBar(p) {
-    if (!p || p.score == null) return el("span", "muted", "—");
-    const wrap = el("div", "pbar");
-    const m = el("div", "meter " + (p.score < 30 ? "bad" : p.score < 70 ? "mid" : "good"));
-    const i = el("i");
-    i.style.width = Math.max(0, Math.min(100, p.score)) + "%";
-    m.appendChild(i);
-    wrap.appendChild(m);
-    wrap.appendChild(el("span", "", p.score + "%"));
+  function th(label, cls) { const h = el("th", cls || "", label); h.scope = "col"; return h; }
+  function table(heads, rows, opts) {
+    const wrap = el("div", "table-wrap");
+    if (opts && opts.height) wrap.style.setProperty("--table-h", opts.height);
+    const tb = el("table", "t");
+    const thead = el("thead"), tr = el("tr");
+    heads.forEach((h) => tr.appendChild(h instanceof Node ? h : th(h)));
+    thead.appendChild(tr);
+    const tbody = el("tbody");
+    rows.forEach((r) => tbody.appendChild(r));
+    tb.append(thead, tbody);
+    wrap.appendChild(tb);
     return wrap;
   }
-
-  function renderMachines() {
-    const body = $("m-rows");
-    body.replaceChildren();
-    $("m-empty").classList.toggle("hide", mlist.length > 0);
-    mlist.forEach((m) => {
-      const tr = el("tr", "click");
-      tr.tabIndex = 0;
-      const nm = el("td");
-      nm.appendChild(el("span", "dot " + (m.status === "active" ? "up" : "down")));
-      nm.appendChild(document.createTextNode(m.name));
-      tr.appendChild(nm);
-      tr.appendChild(el("td", "", T[lang]["st_" + m.status] || m.status));
-      tr.appendChild(el("td", "", m.os || ""));
-      const al = el("td");
-      const c = m.alerts || {};
-      [["critical", "crit"], ["high", "high"], ["medium", "med"], ["low", "low"]].forEach((pair) => {
-        if (c[pair[0]]) al.appendChild(el("span", "pill " + pair[1] + " mini", c[pair[0]]));
-      });
-      if (!al.children.length) al.textContent = "—";
-      tr.appendChild(al);
-      const po = el("td");
-      po.appendChild(postureBar(m.posture));
-      tr.appendChild(po);
-      tr.appendChild(el("td", "t", m.last_seen ? fixTime(m.last_seen) : ""));
-      tr.addEventListener("click", () => openMachine(m));
-      tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openMachine(m); });
-      body.appendChild(tr);
-    });
+  function clickRow(tr, fn, label) {
+    tr.classList.add("click");
+    tr.tabIndex = 0;
+    if (label) tr.setAttribute("aria-label", label);
+    tr.addEventListener("click", (ev) => { if (!ev.target.closest("a,button")) fn(); });
+    tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } });
+    return tr;
+  }
+  function mono(text) { return el("span", "mono", text); }
+  function timeCell(s) { const c = td(relTime(s), "time"); c.title = fixTime(s); return c; }
+  function storyLink(ip) {
+    const b = el("button", "link-btn", ip);
+    b.type = "button";
+    b.setAttribute("aria-label", t("nav_story_from") + ": " + ip);
+    b.addEventListener("click", () => { location.hash = "#story/" + encodeURIComponent(ip); });
+    return b;
+  }
+  function resultBadge(result) {
+    const map = { success: ["ok", "check-circle"], failed: ["bad", "alert-octagon"], running: ["warn", "clock"] };
+    const [cls, ic] = map[result] || ["neutral", "info"];
+    const b = el("span", "badge " + cls);
+    b.append(icon(ic), el("span", "", t(result) || result));
+    return b;
+  }
+  function blockedBadge(yes) {
+    const b = el("span", "badge " + (yes ? "ok" : "warn"));
+    b.append(icon(yes ? "lock" : "unlock"), el("span", "", t(yes ? "blocked" : "not_blocked")));
+    return b;
+  }
+  function kpi(box, o) {
+    const label = el("div", "kpi-label");
+    label.append(icon(o.icon), el("span", "", o.label));
+    const v = el("div", "kpi-value tnum");
+    v.textContent = o.value;
+    if (o.small) v.appendChild(el("small", "", o.small));
+    const ctx = el("div", "kpi-context");
+    (o.ctx || []).forEach((n) => ctx.appendChild(typeof n === "string" ? el("span", "", n) : n));
+    box.classList.toggle("alarm", !!o.alarm);
+    W.data(box, label, v, ctx);
+  }
+  function kpiLoading(box, labelKey, ic) {
+    if (box.dataset.loaded) return;
+    const label = el("div", "kpi-label");
+    label.append(icon(ic), el("span", "", t(labelKey)));
+    const s = el("div", "skel kpi-skel"); s.appendChild(el("i"));
+    box.replaceChildren(label, s);
+  }
+  function kpiError(box, labelKey, ic, err) {
+    if (err && err.message === "expired") return;
+    const label = el("div", "kpi-label");
+    label.append(icon(ic), el("span", "", t(labelKey)));
+    const s = el("div", "state error inline");
+    s.append(icon("alert-triangle"), el("span", "", errText(err)));
+    box.replaceChildren(label, s);
+    delete box.dataset.loaded;
   }
 
-  function openMachine(m) {
-    $("d-title").textContent = m.name || "";
-    const pill = $("d-pill");
-    pill.className = "pill " + (m.status === "active" ? "low" : "crit");
-    pill.textContent = T[lang]["st_" + m.status] || m.status;
-    const body = $("d-body");
-    body.replaceChildren();
+  // ================================================================ OVERVIEW
+  LOADERS.overview = () => {
+    resetMemo();
+    const staff = isStaff();
+    const sel = $("client").selectedOptions[0];
+    $("ov-sub").textContent = (sel ? sel.textContent : "") + " · " + t("last24");
+    kpis(staff);
+    hourly($("w-hourly"));
+    sevMix($("w-sev"));
+    mitre($("w-mitre"), staff);
+    if (staff) { attackers($("w-attackers")); latestHigh($("w-latest")); soarMini($("w-soar-mini")); }
+    else plain($("w-plain"));
+  };
 
-    const facts = el("dl", "facts");
-    const add = (box, k, v) => {
-      if (v == null || v === "") return;
-      box.appendChild(el("dt", "", tx(k)));
-      box.appendChild(el("dd", "", v));
-    };
-    add(facts, "os", [m.os, m.os_version].filter(Boolean).join(" "));
-    add(facts, "m_ip", m.ip);
-    add(facts, "m_agent", m.agent_version);
-    add(facts, "m_added", m.date_added ? fixTime(m.date_added) : null);
-    add(facts, "seen", m.last_seen ? fixTime(m.last_seen) : null);
-    body.appendChild(facts);
+  async function kpis(staff) {
+    const kA = $("k-alerts"), kC = $("k-cases"), kB = $("k-blocked"), kM = $("k-machines");
+    const lA = staff ? "k_alerts" : "k_threats_c", lC = staff ? "k_cases" : "k_cases_c", lB = staff ? "k_blocked" : "k_blocked_c";
+    kpiLoading(kA, lA, "bell"); kpiLoading(kC, lC, "briefcase"); kpiLoading(kB, lB, "shield-check"); kpiLoading(kM, "k_machines", "monitor");
 
-    body.appendChild(el("b", "", tx("m_sev")));
-    const chips = el("div", "tags");
-    ["critical", "high", "medium", "low"].forEach((k) => {
-      chips.appendChild(el("span", "tag", t(k) + ": " + ((m.alerts || {})[k] || 0)));
+    get(C() + "/summary?hours=24").then((s) => {
+      const total = staff ? s.critical + s.high + s.medium + s.low : s.critical + s.high + s.medium;
+      const ctx = [];
+      ["critical", "high", "medium"].forEach((k) => {
+        if (s[k]) { const b = sevBadge(k, { noLevel: true }); b.appendChild(el("span", "lvl", nf(s[k]))); ctx.push(b); }
+      });
+      if (!ctx.length) ctx.push(t("none_high"));
+      kpi(kA, { icon: "bell", label: t(lA), value: nf(total), ctx, alarm: s.critical > 0 });
+    }).catch((e) => kpiError(kA, lA, "bell", e));
+
+    get(C() + "/incidents/summary").then((s) => {
+      kpi(kC, { icon: "briefcase", label: t(lC), value: nf(s.cases_open),
+        ctx: [staff ? tf("k_cases_ctx", { n: s.alerts_24h }) : t("k_cases_ctx_c")] });
+    }).catch((e) => kpiError(kC, lC, "briefcase", e));
+
+    get(C() + "/blocked").then((b) => {
+      kpi(kB, { icon: "shield-check", label: t(lB), value: b.configured ? nf(b.count) : "—",
+        ctx: [b.configured ? (staff ? tf("k_blocked_ctx", { fw: b.firewall }) : t("k_blocked_ctx_c")) : t("k_blocked_none")] });
+    }).catch((e) => kpiError(kB, lB, "shield-check", e));
+
+    get(C() + "/status").then((list) => {
+      const up = list.filter((a) => a.status === "active").length;
+      const down = list.length - up;
+      const ctx = [];
+      if (down) {
+        const b = el("span", "badge warn");
+        b.append(icon("alert-triangle"), el("span", "", tf("k_machines_ctx", { n: down })));
+        ctx.push(b);
+      } else ctx.push(list.length ? t("k_machines_ok") : t("none_machines"));
+      kpi(kM, { icon: "monitor", label: t("k_machines"), value: nf(up), small: " / " + nf(list.length), ctx });
+    }).catch((e) => kpiError(kM, "k_machines", "monitor", e));
+  }
+
+  // ---- alerts per hour: hand-made SVG bars, keyboard + hover tooltips, peak marked with shape + text
+  async function hourly(box) {
+    W.loading(box, "chart");
+    let list;
+    try { list = await getJSON(C() + "/timeline?hours=24"); } catch (e) { W.error(box, e); return; }
+    const total = list.reduce((a, x) => a + x.n, 0);
+    if (!total) { W.empty(box, "none_alerts_ok"); return; }
+    const Wd = Math.max(300, Math.round(box.clientWidth || 720)), H = 220, L = 36, R = 8, Tp = 28, B = 26;
+    const every = Wd < 480 ? 8 : 6;
+    const max = Math.max(...list.map((x) => x.n));
+    const nice = max <= 5 ? 5 : Math.ceil(max / 5) * 5;
+    const pw = (Wd - L - R) / list.length, ph = H - Tp - B;
+    const peakI = list.findIndex((x) => x.n === max);
+    const wrap = el("div", "chart");
+    const s = svg("svg", { viewBox: `0 0 ${Wd} ${H}`, role: "img", tabindex: "0",
+      "aria-label": `${t("perhour")}: ${t("total")} ${total}, ${t("peak")} ${max} ${t("at")} ${hhmm(list[peakI].t)}. ←/→` });
+    [0, nice / 2, nice].forEach((v) => {
+      const y = Tp + ph - (v / nice) * ph;
+      svg("line", { x1: L, x2: Wd - R, y1: y, y2: y, class: "gridline" }, s);
+      svg("text", { x: L - 8, y: y + 4, "text-anchor": "end", class: "axis" }, s).textContent = v;
     });
-    body.appendChild(chips);
-
-    if (m.posture && m.posture.score != null) {
-      body.appendChild(el("b", "", tx("m_posture")));
-      body.appendChild(postureBar(m.posture));
-      const pf = el("dl", "facts");
-      add(pf, "m_policy", m.posture.policy);
-      add(pf, "m_pass", m.posture.passed);
-      add(pf, "m_fail", m.posture.failed);
-      add(pf, "m_scan", m.posture.last_scan ? fixTime(m.posture.last_scan) : null);
-      body.appendChild(pf);
+    const bars = [];
+    list.forEach((x, i) => {
+      const h = x.n ? Math.max(2, (x.n / nice) * ph) : 2;
+      const bx = L + i * pw + 2, by = Tp + ph - h;
+      const r = svg("rect", { x: bx, y: by, width: Math.max(2, pw - 4), height: h, rx: 2, class: "bar" + (x.n ? "" : " zero") }, s);
+      bars.push(r);
+      if (i % every === 0 || (i === list.length - 1 && Wd >= 480)) {
+        svg("text", { x: bx + (pw - 4) / 2, y: H - 6, "text-anchor": "middle", class: "axis" }, s).textContent =
+          hhmm(x.t);
+      }
+      const hit = svg("rect", { x: L + i * pw, y: Tp, width: pw, height: ph, class: "hit" }, s);
+      hit.addEventListener("mouseenter", () => show(i));
+      hit.addEventListener("mouseleave", hide);
+    });
+    // peak: triangle marker + label (not colour alone)
+    const px = L + peakI * pw + pw / 2, py = Tp + ph - (max / nice) * ph - 6;
+    svg("path", { d: `M${px - 5} ${py - 8} L${px + 5} ${py - 8} L${px} ${py} Z`, class: "peak-mark" }, s);
+    svg("text", { x: px, y: py - 12, "text-anchor": peakI > list.length - 3 ? "end" : "middle", class: "peak-label" }, s)
+      .textContent = `${t("peak")} ${max}`;
+    const tip = el("div", "tooltip hide");
+    function show(i) {
+      bars.forEach((b, j) => b.classList.toggle("on", j === i));
+      const x = list[i];
+      tip.textContent = `${hhmm(x.t)} – ${hhmm(x.t + 3600000)} · ${nf(x.n)} ${t("alerts")}`;
+      tip.classList.remove("hide");
+      const rect = s.getBoundingClientRect(), scale = rect.width / Wd;
+      tip.style.left = (L + i * pw + pw / 2) * scale + "px";
+      tip.style.top = (Tp + ph - (x.n / nice) * ph - 8) * scale + "px";
+      cur = i;
     }
-    $("scrim").classList.remove("hide");
-    $("drawer").classList.remove("hide");
-    $("d-close").focus();
+    function hide() { tip.classList.add("hide"); bars.forEach((b) => b.classList.remove("on")); }
+    let cur = list.length - 1;
+    s.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowRight") { ev.preventDefault(); show(Math.min(list.length - 1, cur + 1)); }
+      if (ev.key === "ArrowLeft") { ev.preventDefault(); show(Math.max(0, cur - 1)); }
+    });
+    s.addEventListener("focus", () => show(cur));
+    s.addEventListener("blur", hide);
+    wrap.append(s, tip);
+    const sum = el("div", "chart-summary");
+    const item = (k, v) => { const sp = el("span", "", t(k) + " "); sp.appendChild(el("b", "tnum", v)); return sp; };
+    sum.append(item("peak", `${nf(max)} ${t("at")} ${hhmm(list[peakI].t)}`),
+      item("per_hour_avg", (total / list.length).toFixed(1)));
+    W.data(box, wrap, sum);
+  }
+
+  async function sevMix(box) {
+    W.loading(box);
+    let s;
+    try { s = await get(C() + "/summary?hours=24"); } catch (e) { W.error(box, e); return; }
+    const keys = isStaff() ? ["critical", "high", "medium", "low"] : ["critical", "high", "medium"];
+    const total = keys.reduce((a, k) => a + s[k], 0);
+    if (!total) { W.empty(box, "none_alerts_ok"); return; }
+    const bar = el("div", "stack");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", keys.map((k) => `${t(k)} ${s[k]}`).join(", "));
+    keys.forEach((k) => { if (s[k]) { const i = el("i", "s-" + k); i.style.width = (s[k] / total) * 100 + "%"; bar.appendChild(i); } });
+    const legend = el("div", "legend");
+    keys.forEach((k) => {
+      const row = el("div", "legend-row");
+      const left = el("span", "bar-cell");
+      left.append(sevBadge(k, { noLevel: true }), el("span", "muted", t("sev_hint_" + k)));
+      const right = el("span", "bar-cell");
+      right.append(el("span", "num tnum", nf(s[k])), el("span", "pct tnum", Math.round((s[k] / total) * 100) + "%"));
+      row.append(left, right);
+      legend.appendChild(row);
+    });
+    W.data(box, bar, legend);
+  }
+
+  async function attackers(box) {
+    W.loading(box);
+    let list, blocked = null;
+    try {
+      [list, blocked] = await Promise.all([get(C() + "/top-attackers?hours=24"), get(C() + "/blocked").catch(() => null)]);
+    } catch (e) { W.error(box, e); return; }
+    if (!list.length) { W.empty(box, "none_attackers"); return; }
+    const set = blocked && blocked.configured ? new Set(blocked.items.map((i) => i.ip)) : null;
+    const max = Math.max(...list.map((x) => x.count));
+    const rows = list.map((a) => {
+      const tr = el("tr");
+      tr.appendChild(td(mono(a.ip)));
+      const bc = el("div", "bar-cell");
+      const mb = el("div", "minibar"), fill = el("i");
+      fill.style.width = (a.count / max) * 100 + "%";
+      mb.appendChild(fill);
+      bc.append(el("span", "tnum", nf(a.count)), mb);
+      tr.appendChild(td(bc));
+      tr.appendChild(td(sevBadge(a.max_level)));
+      tr.appendChild(td(set ? blockedBadge(set.has(a.ip)) : el("span", "muted", "—"), "col-opt"));
+      tr.appendChild(timeCell(a.last_seen));
+      return clickRow(tr, () => { location.hash = "#story/" + encodeURIComponent(a.ip); }, t("nav_story_from") + ": " + a.ip);
+    });
+    W.data(box, table([t("ip"), t("count"), t("max_level"), th(t("blocked"), "col-opt"), t("last_seen")], rows));
+  }
+
+  async function mitre(box, staff) {
+    W.loading(box);
+    let list;
+    try { list = await getJSON(C() + "/mitre?hours=24"); } catch (e) { W.error(box, e); return; }
+    if (!list.length) { W.empty(box, "none_mitre"); return; }
+    const top = list.slice(0, 7), max = Math.max(...top.map((x) => x.count));
+    const rows = top.map((m) => {
+      const tr = el("tr");
+      if (staff) {
+        const c = el("div");
+        c.append(mono(m.id), el("div", "muted", m.name || ""));
+        tr.appendChild(td(c));
+      }
+      tr.appendChild(td(meaning(m.id) || m.name || m.id));
+      const bc = el("div", "bar-cell");
+      const mb = el("div", "minibar"), fill = el("i");
+      fill.style.width = (m.count / max) * 100 + "%";
+      mb.appendChild(fill);
+      bc.append(el("span", "tnum", nf(m.count)), mb);
+      tr.appendChild(td(bc));
+      return tr;
+    });
+    W.data(box, table(staff ? [t("technique"), t("meaning"), t("count")] : [t("meaning"), t("count")], rows));
+  }
+
+  async function latestHigh(box) {
+    W.loading(box);
+    let list;
+    try { list = await getJSON(C() + "/alerts?limit=6&min_level=10&category=threats"); } catch (e) { W.error(box, e); return; }
+    if (!list.length) { W.empty(box, "none_high"); return; }
+    const ul = el("ul", "list");
+    list.forEach((a) => {
+      const li = el("li");
+      const body = el("div", "grow");
+      body.appendChild(el("div", "title", a.description || ""));
+      const meta = el("div", "meta");
+      meta.append(document.createTextNode((a.agent || "") + " · " + relTime(a.time)));
+      if (a.srcip) { meta.append(document.createTextNode(" · ")); meta.appendChild(storyLink(a.srcip)); }
+      body.appendChild(meta);
+      li.append(sevBadge(a.level), body);
+      li.tabIndex = 0;
+      li.classList.add("click");
+      li.addEventListener("click", (ev) => { if (!ev.target.closest("button")) openAlert(a); });
+      li.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openAlert(a); });
+      ul.appendChild(li);
+    });
+    W.data(box, ul);
+  }
+
+  async function soarMini(box) {
+    W.loading(box);
+    let list;
+    try { list = await getJSON("/soar/executions?limit=5"); } catch (e) { W.error(box, e); return; }
+    if (!list.length) { W.empty(box, "none_soar"); return; }
+    const ul = el("ul", "list");
+    list.forEach((x) => {
+      const li = el("li");
+      const body = el("div", "grow");
+      body.appendChild(el("div", "title", x.workflow || ""));
+      const meta = el("div", "meta");
+      meta.append(document.createTextNode(relTime(x.started_at)));
+      if (x.ip) { meta.append(document.createTextNode(" · ")); meta.appendChild(storyLink(x.ip)); }
+      body.appendChild(meta);
+      li.append(resultBadge(x.result), body);
+      ul.appendChild(li);
+    });
+    W.data(box, ul);
+  }
+
+  // ---- client view: plain language
+  const KIND_ICON = { password_guessing: "key", web_attack: "globe", web_scan: "search", login_failed: "user",
+    file_changed: "file", account_changed: "users", posture: "shield", other: "info" };
+  function plainSentence(a) {
+    const k = T.en["plain_" + a.kind] ? a.kind : "other";
+    return tf("plain_" + k, { agent: a.agent || "", desc: a.description || "" });
+  }
+  async function plain(box) {
+    W.loading(box);
+    let list, blocked = null;
+    try {
+      [list, blocked] = await Promise.all([getJSON(C() + "/alerts?limit=100&min_level=7&category=threats"),
+        get(C() + "/blocked").catch(() => null)]);
+    } catch (e) { W.error(box, e); return; }
+    const groups = new Map();
+    list.forEach((a) => {
+      const key = (a.kind || "other") + "|" + (a.agent || "");
+      const g = groups.get(key) || { a, n: 0, last: a.time, max: 0 };
+      g.n++; g.max = Math.max(g.max, a.level || 0);
+      groups.set(key, g);
+    });
+    const ul = el("ul", "list plain");
+    [...groups.values()].sort((x, y) => y.max - x.max || y.n - x.n).slice(0, 6).forEach((g) => {
+      const li = el("li");
+      const ic = el("span", "ico " + (g.max >= 9 ? "warn" : ""));
+      ic.appendChild(icon(KIND_ICON[g.a.kind] || "info"));
+      const body = el("div", "grow");
+      body.appendChild(el("div", "say", plainSentence(g.a)));
+      body.appendChild(el("div", "meta", (g.n === 1 ? t("plain_count_1") : tf("plain_count", { n: g.n })) + " · " + relTime(g.last)));
+      li.append(ic, body, sevBadge(sevKey(g.max), { noLevel: true }));
+      ul.appendChild(li);
+    });
+    if (blocked && blocked.count) {
+      const li = el("li");
+      const ic = el("span", "ico ok");
+      ic.appendChild(icon("shield-check"));
+      const body = el("div", "grow");
+      body.appendChild(el("div", "say", tf("plain_blocked", { n: blocked.count })));
+      li.append(ic, body);
+      ul.appendChild(li);
+    }
+    if (!ul.children.length) { W.empty(box, "none_plain"); return; }
+    W.data(box, ul);
+  }
+
+  // ================================================================ ALERTS
+  let acat = "threats", alist = [], sort = { key: "time", dir: "desc" };
+  LOADERS.alerts = async () => {
+    const box = $("w-alerts");
+    W.loading(box);
+    const q = new URLSearchParams({ limit: "100", min_level: $("a-lvl").value, category: acat });
+    try { alist = await getJSON(C() + "/alerts?" + q); } catch (e) { W.error(box, e); $("a-count").textContent = ""; return; }
+    renderAlerts();
+  };
+  function sortHead(label, key) {
+    const h = el("th", "sortable");
+    h.scope = "col";
+    const b = el("button");
+    b.type = "button";
+    b.append(el("span", "", label));
+    const on = sort.key === key;
+    b.appendChild(icon(on ? (sort.dir === "asc" ? "arrow-up" : "arrow-down") : "arrow-updown", "sm arrow"));
+    if (on) h.setAttribute("aria-sort", sort.dir === "asc" ? "ascending" : "descending");
+    b.addEventListener("click", () => {
+      sort = { key, dir: sort.key === key && sort.dir === "desc" ? "asc" : "desc" };
+      renderAlerts();
+      const again = document.querySelector(`#w-alerts th[data-k="${key}"] button`);
+      if (again) again.focus();
+    });
+    h.dataset.k = key;
+    h.appendChild(b);
+    return h;
+  }
+  function renderAlerts() {
+    const box = $("w-alerts");
+    const q = $("a-q").value.trim().toLowerCase();
+    let list = q ? alist.filter((a) => [a.description, a.agent, a.srcip, a.check_title, (a.mitre || []).join(" "),
+      a.win_subject_user, a.win_target_user].filter(Boolean).join(" ").toLowerCase().includes(q)) : alist.slice();
+    const dir = sort.dir === "asc" ? 1 : -1;
+    list.sort((x, y) => (sort.key === "level" ? (x.level - y.level) || (parseTs(x.time) - parseTs(y.time))
+      : (parseTs(x.time) - parseTs(y.time))) * dir);
+    $("a-count").textContent = nf(list.length) + " " + t("alerts");
+    if (!list.length) { W.empty(box, q || $("a-lvl").value !== "0" ? "none_alerts" : "none_alerts_ok"); return; }
+    const staff = isStaff();
+    const rows = list.map((a) => {
+      const tr = el("tr");
+      tr.appendChild(td(sevBadge(a.level)));
+      tr.appendChild(timeCell(a.time));
+      tr.appendChild(td(a.agent || "", "col-opt"));
+      const d = el("span", "", a.check_title ? `${a.check_title}` : (a.description || ""));
+      d.title = a.check_title ? `${a.description} — ${a.check_title}` : (a.description || "");
+      const dc = td(d, "trunc");
+      tr.appendChild(dc);
+      if (acat === "posture") {
+        tr.appendChild(td(a.check_result ? el("span", "badge " + (a.check_result === "passed" ? "ok" : "bad"), a.check_result) : "—"));
+      }
+      if (staff && acat === "threats") {
+        tr.appendChild(td(a.srcip ? storyLink(a.srcip) : el("span", "muted", "—")));
+        const m = el("div", "chips");
+        (a.mitre || []).slice(0, 2).forEach((id) => m.appendChild(el("span", "chip mono", id)));
+        tr.appendChild(td(m.children.length ? m : el("span", "muted", "—"), "col-opt"));
+      }
+      return clickRow(tr, () => openAlert(a), `${t(sevKey(a.level))} ${a.level}: ${a.description || ""}`);
+    });
+    const heads = [sortHead(t("severity"), "level"), sortHead(t("time"), "time"), th(t("machine"), "col-opt"), t("desc")];
+    if (acat === "posture") heads.push(t("result"));
+    if (staff && acat === "threats") heads.push(t("srcip"), th(t("mitre"), "col-opt"));
+    W.data(box, table(heads, rows, { height: "68vh" }));
   }
 
   function levelHint(n) { return n >= 12 ? "hint_crit" : n >= 9 ? "hint_high" : n >= 7 ? "hint_med" : "hint_low"; }
-
-  function openDrawer(a) {
-    $("d-title").textContent = a.description || "";
-    const pill = $("d-pill");
-    pill.className = "pill " + levelClass(a.level);
-    pill.textContent = a.level;
-    const body = $("d-body");
-    body.replaceChildren();
-
-    const hint = el("div", "hint");
-    hint.appendChild(el("b", "", tx("d_mean")));
-    hint.appendChild(el("div", "", tx(levelHint(a.level))));
-    (a.mitre || []).forEach((id) => { if (MEANING[id]) hint.appendChild(el("div", "muted", id + ": " + MEANING[id])); });
-    body.appendChild(hint);
-
-    const facts = el("dl", "facts");
-    const add = (k, v) => {
-      if (v == null || v === "") return;
-      facts.appendChild(el("dt", "", tx(k)));
-      facts.appendChild(el("dd", "", v));
-    };
-    add("time", fixTime(a.time));
-    add("agent", a.agent);
-    add("d_rule", a.rule_id);
-    add("d_check", a.check_title);
-    add("d_result", a.check_result);
-    add("d_event", a.win_event_id);
-    add("who2", [a.win_subject_user, a.win_target_user].filter(Boolean).join(" → "));
-    add("d_ip", a.win_source_ip);
-    add("d_logon", a.win_logon_type);
-    body.appendChild(facts);
-
-    const tags = el("div", "tags");
-    (a.groups || []).forEach((g) => tags.appendChild(el("span", "tag", String(g).trim())));
-    (a.mitre || []).forEach((id) => {
+  function facts(pairs) {
+    const dl = el("dl", "facts");
+    pairs.forEach(([k, v]) => {
+      if (v == null || v === "" || (Array.isArray(v) && !v.length)) return;
+      dl.appendChild(el("dt", "", t(k)));
+      const dd = el("dd");
+      if (v instanceof Node) dd.appendChild(v); else dd.textContent = v;
+      dl.appendChild(dd);
+    });
+    return dl;
+  }
+  function section(titleKey, ...nodes) {
+    const s = el("section");
+    s.appendChild(el("h3", "section-title", t(titleKey)));
+    nodes.forEach((n) => n && s.appendChild(n));
+    return s;
+  }
+  function openAlert(a) {
+    const staff = isStaff();
+    const callout = el("div", "callout");
+    callout.appendChild(el("b", "", plainSentence(a)));
+    callout.appendChild(el("span", "muted", t(levelHint(a.level))));
+    (a.mitre || []).forEach((id) => { const m = meaning(id); if (m) callout.appendChild(el("span", "muted", (staff ? id + ": " : "") + m)); });
+    const mitreChips = el("div", "chips");
+    (a.mitre || []).forEach((id, i) => {
       if (!/^T\d{4}(\.\d{3})?$/.test(id)) return;
-      const link = el("a", "tag", id);
+      const link = el("a", "chip mono", id + ((a.mitre_names || [])[i] ? " · " + a.mitre_names[i] : ""));
       link.href = "https://attack.mitre.org/techniques/" + id.replace(".", "/") + "/";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      tags.appendChild(link);
+      mitreChips.appendChild(link);
     });
-    if (tags.children.length) body.appendChild(tags);
-
-    const msg = a.win_message || a.log;
-    if (msg) {
-      body.appendChild(el("b", "", tx("d_msg")));
-      body.appendChild(el("div", "msgbox", msg));
+    const body = [section("d_happened", callout, facts([
+      ["time", fixTime(a.time)], ["machine", a.agent], ["rule", staff ? a.rule_id : null],
+      ["srcip", staff && a.srcip ? storyLink(a.srcip) : null],
+      ["mitre", mitreChips.children.length ? mitreChips : null],
+      ["d_details", a.check_title], ["result", a.check_result],
+      ["user", staff ? [a.win_subject_user, a.win_target_user].filter(Boolean).join(" → ") : null],
+      ["ip", staff ? a.win_source_ip : null],
+    ]))];
+    if (staff) {
+      const did = el("div");
+      body.push(section("d_did", did));
+      if (a.srcip) whatWeDid(did, a.srcip); else did.appendChild(el("p", "muted", t("d_no_ip")));
+      const msg = a.win_message || a.log;
+      if (msg) body.push(section("d_log", el("div", "logbox", msg)));
     }
-    $("scrim").classList.remove("hide");
-    $("drawer").classList.remove("hide");
-    $("d-close").focus();
+    openDrawer({ pill: sevBadge(a.level), title: staff ? (a.description || "") : plainSentence(a), body });
+  }
+  async function whatWeDid(box, ip) {
+    box.replaceChildren(el("p", "muted", t("d_loading")));
+    let s;
+    try { s = await getJSON("/story/" + encodeURIComponent(ip) + "?hours=72"); } catch (e) { W.error(box, e); return; }
+    const ul = el("ul", "steps");
+    const row = (ic, cls, text, extra) => {
+      const li = el("li");
+      const b = el("span", "badge " + cls);
+      b.appendChild(icon(ic));
+      li.append(b, el("span", "", text));
+      if (extra) li.appendChild(extra);
+      ul.appendChild(li);
+    };
+    if (s.blocked != null) row(s.blocked ? "lock" : "unlock", s.blocked ? "ok" : "warn",
+      s.blocked ? tf("d_blocked_yes", { fw: s.firewall }) : t("d_blocked_no"));
+    const runs = s.events.filter((e) => e.type === "automation");
+    if (runs.length) runs.slice(-2).forEach((r) => row(r.result === "success" ? "check" : "alert-octagon",
+      r.result === "success" ? "ok" : "bad", tf(r.result === "success" ? "d_auto_yes" : "d_auto_fail", { wf: r.workflow })));
+    else row("info", "neutral", t("d_auto_no"));
+    const hive = s.events.filter((e) => e.type === "thehive_alert" || e.type === "thehive_case");
+    if (hive.length) hive.forEach((h) => {
+      const a = el("a", "", t("open_th"));
+      a.href = h.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      row("briefcase", "ok", (h.type === "thehive_case" ? t("st_case") : t("st_alert")) + ": " + h.title, a);
+    });
+    else row("info", "neutral", t("d_th_none"));
+    const go = el("button", "btn", t("nav_story_from"));
+    go.type = "button";
+    go.prepend(icon("route"));
+    go.addEventListener("click", () => { closeDrawer(); location.hash = "#story/" + encodeURIComponent(ip); });
+    Object.entries(s.errors || {}).forEach(([, v]) => row("alert-triangle", "warn", errText({ detail: v })));
+    box.replaceChildren(ul, go);
   }
 
-  function closeDrawer() {
-    $("scrim").classList.add("hide");
-    $("drawer").classList.add("hide");
+  // ================================================================ INCIDENTS
+  let itype = "alert", ipage = 0;
+  const ISIZE = 25;
+  LOADERS.incidents = async () => {
+    const box = $("w-incidents");
+    W.loading(box);
+    $("i-page").textContent = tf("page_n", { n: ipage + 1 });
+    $("i-prev").disabled = ipage === 0;
+    let d;
+    try { d = await getJSON(`${C()}/incidents?type=${itype}&page=${ipage}&size=${ISIZE}`); }
+    catch (e) { W.error(box, e); $("i-next").disabled = true; return; }
+    $("i-next").disabled = d.items.length < ISIZE;
+    if (!d.items.length) { W.empty(box, "none_incidents"); return; }
+    const rows = d.items.map((it) => {
+      const tr = el("tr");
+      tr.appendChild(td(sevBadge(thSev(it.severity), { noLevel: true })));
+      tr.appendChild(td(mono(it.number != null ? "#" + it.number : it.id), "col-opt"));
+      const ti = el("span", "", it.title); ti.title = it.title;
+      tr.appendChild(td(ti, "trunc"));
+      const open = (it.stage || it.status || "").toLowerCase() !== "closed";
+      tr.appendChild(td(el("span", "badge " + (open ? "warn" : "neutral"), it.status || "—")));
+      const tags = el("div", "chips");
+      it.tags.slice(0, 4).forEach((g) => tags.appendChild(el("span", "chip" + (/^T\d{4}/.test(g) ? " mono" : ""), g)));
+      tr.appendChild(td(tags, "col-opt"));
+      tr.appendChild(timeCell(it.created_at));
+      const a = el("a", "btn sm", t("open_th"));
+      a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.appendChild(icon("external", "sm"));
+      tr.appendChild(td(a, "actions"));
+      return clickRow(tr, () => openIncident(it), it.title);
+    });
+    W.data(box, table([t("severity"), th(t("number"), "col-opt"), t("title"), t("status"), th(t("tags"), "col-opt"), t("age"), ""], rows, { height: "68vh" }));
+  };
+  function openIncident(it) {
+    const tags = el("div", "chips");
+    it.tags.forEach((g) => tags.appendChild(el("span", "chip", g)));
+    const a = el("a", "btn primary", t("open_th"));
+    a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.appendChild(icon("external", "sm"));
+    openDrawer({
+      pill: sevBadge(thSev(it.severity), { noLevel: true }), title: it.title,
+      body: [
+        it.description ? el("div", "logbox", it.description) : null,
+        facts([["number", it.number != null ? "#" + it.number : it.id], ["status", it.status], ["time", fixTime(it.created_at)],
+          ["observables", it.observables], ["assignee", it.assignee], ["tags", tags]]),
+        a,
+      ].filter(Boolean),
+    });
   }
 
-  function setPlaceholder() { $("a-q").placeholder = t("search"); }
+  // ================================================================ RESPONSE
+  LOADERS.response = () => { resetMemo(); soarTable($("w-soar")); blockedTable($("w-blocked")); };
+  async function soarTable(box) {
+    W.loading(box);
+    let list;
+    try { list = await getJSON("/soar/executions?limit=30"); } catch (e) { W.error(box, e); return; }
+    if (!list.length) { W.empty(box, "none_soar"); return; }
+    const rows = list.map((x) => {
+      const tr = el("tr");
+      tr.appendChild(td(resultBadge(x.result)));
+      tr.appendChild(td(x.workflow || x.workflow_id, "nowrap"));
+      tr.appendChild(td(x.ip ? storyLink(x.ip) : el("span", "muted", "—")));
+      tr.appendChild(timeCell(x.started_at));
+      tr.appendChild(td(duration(x.started_at, x.ended_at), "time col-opt"));
+      const steps = x.steps || [];
+      const okN = steps.filter((s) => s.status === "SUCCESS").length;
+      const bad = steps.find((s) => s.status === "FAILURE");
+      const st = el("span", "steps-sum" + (bad ? " bad" : ""));
+      st.appendChild(icon(bad ? "x" : "check", "sm"));
+      st.appendChild(document.createTextNode(`${okN}/${steps.length}` + (bad ? " · " + t("failed") + ": " + bad.label : "")));
+      st.title = steps.map((s) => `${s.status === "SUCCESS" ? "✓" : s.status === "FAILURE" ? "✗" : "…"} ${s.label}`).join("\n");
+      tr.appendChild(td(st, "col-opt"));
+      return tr;
+    });
+    W.data(box, table([t("result"), t("workflow"), t("attacker_ip"), t("started"), th(t("duration"), "col-opt"), th(t("steps"), "col-opt")], rows));
+  }
+  async function blockedTable(box) {
+    W.loading(box);
+    let b;
+    try { b = await getJSON(C() + "/blocked"); } catch (e) { W.error(box, e); $("blocked-sub").textContent = ""; return; }
+    $("blocked-sub").textContent = b.configured ? `${b.firewall} · wazuh_blocklist` : t("k_blocked_none");
+    if (!b.configured || !b.items.length) { W.empty(box, b.configured ? "none_blocked" : "k_blocked_none"); return; }
+    const rows = b.items.map((i) => {
+      const tr = el("tr");
+      tr.appendChild(td(storyLink(i.ip)));
+      tr.appendChild(td(blockedBadge(true), "col-opt"));
+      const act = td(null, "actions");
+      if (b.can_unblock) {
+        const u = el("button", "btn sm danger");
+        u.type = "button";
+        u.append(icon("unlock", "sm"), el("span", "", t("unblock")));
+        u.setAttribute("aria-label", t("unblock") + " " + i.ip);
+        u.addEventListener("click", () => unblock(i.ip, b.firewall, u));
+        act.appendChild(u);
+      }
+      tr.appendChild(act);
+      return tr;
+    });
+    W.data(box, table([t("ip"), th(t("status"), "col-opt"), ""], rows));
+  }
+  async function unblock(ip, fw, btn) {
+    const text = el("p", "muted", tf("unblock_text", { ip, fw, table: "wazuh_blocklist" }));
+    const ok = await confirmModal({ title: tf("unblock_q", { ip }), text, ok: t("unblock"), danger: true });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      const r = await api(`${C()}/blocked/${encodeURIComponent(ip)}`, { method: "DELETE" });
+      let d = null; try { d = await r.json(); } catch (e) { /* none */ }
+      if (!r.ok) { toast((d && d.detail) || "HTTP " + r.status, "bad"); btn.disabled = false; return; }
+      toast(tf("unblocked", { ip: d.unblocked }));
+      resetMemo();
+      blockedTable($("w-blocked"));
+    } catch (e) { if (e.message !== "expired") toast(t("neterr"), "bad"); btn.disabled = false; }
+  }
 
-  window.addEventListener("hashchange", route);
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDrawer(); });
-  $("d-close").addEventListener("click", closeDrawer);
-  $("scrim").addEventListener("click", closeDrawer);
-  $("nav-toggle").addEventListener("click", () => document.body.classList.toggle("nav-collapsed"));
-  $("client").addEventListener("change", load);
-  $("a-lvl").addEventListener("change", loadAlertsPage);
-  $("a-refresh").addEventListener("click", load);
-  $("a-q").addEventListener("input", renderAlerts);
-  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
-    acat = b.dataset.acat;
-    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
-    loadAlertsPage();
-  }));
-  $("lang").addEventListener("click", () => {
-    setPlaceholder();
-    if (token) { renderAlerts(); if (current === "machines") loadMachinesPage(); }
+  // ---- IP reputation lookup (kept from Yeam Ops)
+  function countryName(code) {
+    if (!code) return null;
+    try { return new Intl.DisplayNames([lang === "km" ? "km" : "en"], { type: "region" }).of(code) + " (" + code + ")"; }
+    catch (e) { return code; }
+  }
+  async function lookupIp() {
+    const out = $("lookup-out"), ip = $("ip").value.trim(), c = clientName();
+    const say = (k, bad) => out.replaceChildren(el("p", bad ? "form-error" : "muted", t(k)));
+    if (!ip || !c) { say("lookup_invalid", true); return; }
+    say("checking");
+    $("lookup-go").disabled = true;
+    try {
+      const r = await api("/respond/lookup", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client: c, ip }) });
+      if (r.status === 422) { say("lookup_invalid", true); return; }
+      if (!r.ok) { say("lookup_fail", true); return; }
+      const id = (await r.json()).request_id;
+      for (let i = 0; i < 12; i++) {
+        await new Promise((res) => setTimeout(res, 2000));
+        const s = await api("/respond/lookup/" + encodeURIComponent(id));
+        if (!s.ok) break;
+        const d = await s.json();
+        if (d.status === "done") { verdict(out, ip, d); return; }
+      }
+      say("lookup_slow");
+    } catch (err) { if (err.message !== "expired") say("lookup_fail", true); }
+    finally { $("lookup-go").disabled = false; }
+  }
+  function verdict(out, ip, d) {
+    const k = d.score >= 75 ? "risk_bad" : d.score >= 25 ? "risk_sus" : "risk_low";
+    const cls = d.score >= 75 ? "bad" : d.score >= 25 ? "warn" : "ok";
+    const meter = el("div", "meter " + (d.score >= 75 ? "bad" : d.score >= 25 ? "mid" : ""));
+    const bar = el("i"); bar.style.width = d.score + "%"; meter.appendChild(bar);
+    const head = el("div", "bar-cell");
+    head.append(mono(ip), el("span", "badge " + cls, t(k)));
+    const v = el("div", "verdict");
+    v.append(head, meter, el("p", "muted tnum", d.score + "/100 · " + d.reports + " " + t("reports")),
+      facts([["f_isp", d.isp], ["f_usage", d.usage_type], ["f_domain", d.domain], ["f_country", countryName(d.country)],
+        ["f_reporters", d.reporters], ["f_last", d.last_reported ? fixTime(d.last_reported) : null], ["f_tor", d.is_tor ? t("yes") : null]]));
+    out.replaceChildren(v);
+  }
+
+  // ================================================================ ATTACK STORY
+  LOADERS.story = async (arg) => {
+    const ip = arg || $("story-ip").value.trim();
+    suggestions();
+    const box = $("w-story");
+    if (!ip) {
+      const s = el("div", "card");
+      const st = el("div", "state"); st.append(icon("route"), el("p", "", t("story_empty")));
+      s.appendChild(st);
+      W.data(box, s);
+      return;
+    }
+    $("story-ip").value = ip;
+    const holder = el("div", "card");
+    const body = el("div", "card-body");
+    holder.appendChild(body);
+    if (!box.dataset.loaded || box.dataset.ip !== ip) { box.replaceChildren(holder); W.loading(body); delete box.dataset.loaded; }
+    let s;
+    try { s = await getJSON("/story/" + encodeURIComponent(ip) + "?hours=72"); }
+    catch (e) {
+      const errCard = el("div", "card"), eb = el("div", "card-body");
+      errCard.appendChild(eb);
+      box.replaceChildren(errCard);
+      if (e.status === 422) eb.appendChild(el("p", "form-error", t("lookup_invalid")));
+      else W.error(eb, e);
+      return;
+    }
+    box.dataset.ip = ip;
+    renderStory(box, s);
+  };
+  async function suggestions() {
+    const box = $("story-suggest");
+    if (box.dataset.loaded === clientName()) return;
+    try {
+      const list = await get(C() + "/top-attackers?hours=72");
+      box.replaceChildren();
+      if (!list.length) return;
+      box.appendChild(el("span", "muted", t("try_ip")));
+      list.slice(0, 5).forEach((a) => {
+        const b = el("button", "chip mono", a.ip);
+        b.type = "button";
+        b.addEventListener("click", () => { location.hash = "#story/" + encodeURIComponent(a.ip); });
+        box.appendChild(b);
+      });
+      box.dataset.loaded = clientName();
+    } catch (e) { box.replaceChildren(); }
+  }
+  function stat(labelKey, value) {
+    const s = el("div", "stat");
+    s.append(el("span", "label", t(labelKey)));
+    const v = el("span", "value tnum");
+    if (value instanceof Node) v.appendChild(value); else v.textContent = value == null ? "—" : value;
+    s.appendChild(v);
+    return s;
+  }
+  function tlItem(nodeCls, ic, time, stepKey, title, metaNodes, detail) {
+    const li = el("li");
+    const node = el("div", "tl-node " + nodeCls);
+    node.appendChild(icon(ic));
+    const body = el("div", "tl-body");
+    const step = el("div", "tl-step");
+    step.textContent = (time ? fixTime(time) + " · " : "") + t(stepKey);
+    body.appendChild(step);
+    body.appendChild(el("div", "tl-title", title));
+    if (metaNodes && metaNodes.length) {
+      const m = el("div", "tl-meta");
+      metaNodes.forEach((n) => m.appendChild(typeof n === "string" ? el("span", "", n) : n));
+      body.appendChild(m);
+    }
+    if (detail) body.appendChild(detail);
+    li.append(node, body);
+    return li;
+  }
+  function renderStory(box, s) {
+    const out = [];
+    const errs = Object.entries(s.errors || {});
+    if (errs.length) {
+      const b = el("div", "banner warn");
+      b.setAttribute("role", "status");
+      b.appendChild(icon("alert-triangle"));
+      const txt = el("div");
+      txt.appendChild(el("b", "", t("partial") + " "));
+      txt.appendChild(document.createTextNode(errs.map(([, v]) => errText({ detail: v })).join(" · ")));
+      b.appendChild(txt);
+      out.push(b);
+    }
+    // head
+    const head = el("div", "card");
+    const top = el("div", "story-head");
+    const left = el("div");
+    left.append(el("div", "muted", t("attacker_ip")), el("div", "story-ip", s.ip));
+    const status = s.blocked == null ? el("span", "badge neutral", "—")
+      : (() => { const b = el("span", "badge " + (s.blocked ? "ok" : "bad"));
+        b.append(icon(s.blocked ? "lock" : "unlock"), el("span", "", s.blocked ? tf("st_status_blocked", { fw: s.firewall }) : t("st_status_open")));
+        return b; })();
+    top.append(left, status);
+    const sm = s.summary;
+    const stats = el("div", "story-stats");
+    stats.append(stat("st_detections", nf(sm.detections)), stat("st_level", sm.max_level != null ? sevBadge(sm.max_level) : null),
+      stat("st_first", sm.first_seen ? fixTime(sm.first_seen) : null), stat("st_machines", sm.agents.join(", ") || null));
+    head.append(top, stats);
+    out.push(head);
+    if (!s.events.length) {
+      const c = el("div", "card"), st = el("div", "state empty");
+      st.append(icon("check-circle"), el("p", "", tf("story_none", { h: s.hours })));
+      c.appendChild(st);
+      out.push(c);
+      W.data(box, ...out);
+      return;
+    }
+    if (s.blocked === false && s.events.some((e) => e.type === "detection" && e.level >= 10)) {
+      const b = el("div", "banner bad");
+      b.append(icon("alert-octagon"), el("div", "", t("not_blocked_warn")));
+      out.push(b);
+    }
+    // timeline: consecutive detections become one step with one row per rule
+    const ol = el("ol", "timeline");
+    ol.setAttribute("aria-label", t("story"));
+    let group = null;
+    const flush = () => {
+      if (!group) return;
+      const max = Math.max(...group.map((d) => d.level || 0));
+      const total = group.reduce((a, d) => a + d.count, 0);
+      const detail = el("div", "tl-group");
+      group.forEach((d) => {
+        const r = el("div", "tl-row");
+        r.appendChild(sevBadge(d.level));
+        r.appendChild(mono(t("rule") + " " + d.rule_id));
+        r.appendChild(el("span", "grow", d.description || ""));
+        r.appendChild(el("b", "tnum", tf("times", { n: nf(d.count) })));
+        const when = el("span", "muted tnum", d.count > 1 ? `${hhmm(d.time)}–${hhmm(d.time_last)}` : hhmm(d.time));
+        r.appendChild(when);
+        (d.mitre || []).forEach((id) => { const c = el("span", "chip mono", id); c.title = meaning(id) || ""; r.appendChild(c); });
+        detail.appendChild(r);
+      });
+      const mitres = [...new Set(group.flatMap((d) => d.mitre || []))];
+      const plainM = mitres.map(meaning).filter(Boolean)[0];
+      ol.appendChild(tlItem("detect" + (max >= 12 ? " crit" : ""), "radar", group[0].time, "st_detect",
+        `${nf(total)} ${t("alerts")} · ${group[0].agent || ""}`, plainM ? [plainM] : [], detail));
+      group = null;
+    };
+    s.events.forEach((e) => {
+      if (e.type === "detection") { (group = group || []).push(e); return; }
+      flush();
+      if (e.type === "automation") {
+        const st = el("div", "chips tl-detail");
+        (e.steps || []).forEach((x) => {
+          const c = el("span", "chip");
+          c.prepend(icon(x.status === "SUCCESS" ? "check" : x.status === "FAILURE" ? "x" : "clock", "sm"));
+          c.appendChild(document.createTextNode(" " + x.label));
+          st.appendChild(c);
+        });
+        ol.appendChild(tlItem(e.result === "failed" ? "fail" : "auto", "workflow", e.time, "st_auto", e.workflow || "",
+          [resultBadge(e.result), duration(e.time, e.time_end)], st));
+      } else if (e.type === "block") {
+        ol.appendChild(tlItem("block", "lock", e.time, "st_block", tf("st_block_title", { ip: s.ip, fw: e.firewall }),
+          [tf("st_block_meta", { table: e.table })]));
+      } else if (e.type === "thehive_alert" || e.type === "thehive_case") {
+        const a = el("a", "btn sm", t("open_th"));
+        a.href = e.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.appendChild(icon("external", "sm"));
+        const meta = [sevBadge(thSev(e.severity), { noLevel: true }), el("span", "badge neutral", e.status || "—")];
+        if (e.number != null) meta.push(mono("#" + e.number));
+        meta.push(a);
+        ol.appendChild(tlItem("hive", "briefcase", e.time, e.type === "thehive_case" ? "st_case" : "st_alert", e.title, meta));
+      } else if (e.type === "notify") {
+        ol.appendChild(tlItem("notify", "send", e.time, "st_notify", t("st_notify_via"),
+          [e.confirmed ? t("st_notify_confirmed") : t("st_notify_inferred")]));
+      }
+    });
+    flush();
+    const tl = el("div", "card");
+    tl.appendChild(ol);
+    out.push(tl);
+    W.data(box, ...out);
+  }
+
+  // ================================================================ MACHINES
+  LOADERS.machines = async () => {
+    const box = $("w-machines");
+    W.loading(box);
+    let list;
+    try { list = await getJSON(C() + "/machines"); } catch (e) { W.error(box, e); $("m-count").textContent = ""; return; }
+    const up = list.filter((m) => m.status === "active").length;
+    $("m-count").textContent = list.length ? tf("m_count", { up, n: list.length }) : "";
+    if (!list.length) { W.empty(box, "none_machines"); return; }
+    const rows = list.map((m) => {
+      const tr = el("tr");
+      const nm = el("span", "bar-cell");
+      nm.append(el("span", "dot " + (m.status === "active" ? "up" : m.status === "disconnected" ? "down" : "idle")), el("b", "", m.name || ""));
+      tr.appendChild(td(nm));
+      tr.appendChild(td(t("st_" + m.status) || m.status));
+      tr.appendChild(td(m.os || "—", "col-opt"));
+      const al = el("div", "chips"), c = m.alerts || {};
+      ["critical", "high", "medium", "low"].forEach((k) => {
+        if (c[k]) { const b = el("span", "badge sev-" + k); b.title = t(k); b.append(icon(SEV_ICON[k]), el("span", "lvl", nf(c[k]))); al.appendChild(b); }
+      });
+      tr.appendChild(td(al.children.length ? al : el("span", "muted", "—")));
+      tr.appendChild(td(posture(m.posture), "col-opt"));
+      tr.appendChild(timeCell(m.last_seen));
+      return clickRow(tr, () => openMachine(m), m.name);
+    });
+    W.data(box, table([t("machine"), t("m_status"), th(t("os"), "col-opt"), t("m_alerts"), th(t("m_posture"), "col-opt"), t("m_seen")], rows));
+  };
+  function posture(p) {
+    if (!p || p.score == null) return el("span", "muted", "—");
+    const wrap = el("div", "bar-cell");
+    const mb = el("div", "minibar"), i = el("i");
+    i.style.width = Math.max(0, Math.min(100, p.score)) + "%";
+    mb.appendChild(i);
+    wrap.append(mb, el("span", "tnum", p.score + "%"));
+    return wrap;
+  }
+  function openMachine(m) {
+    const chips = el("div", "chips");
+    ["critical", "high", "medium", "low"].forEach((k) => {
+      const b = sevBadge(k, { noLevel: true }); b.appendChild(el("span", "lvl", nf((m.alerts || {})[k] || 0))); chips.appendChild(b);
+    });
+    const p = m.posture || {};
+    const pill = el("span", "badge " + (m.status === "active" ? "ok" : "bad"), t("st_" + m.status) || m.status);
+    openDrawer({
+      pill, title: m.name || "",
+      body: [
+        facts([["os", [m.os, m.os_version].filter(Boolean).join(" ")], ["m_ip", m.ip ? mono(m.ip) : null],
+          ["m_agent", m.agent_version], ["m_added", m.date_added ? fixTime(m.date_added) : null],
+          ["m_seen", m.last_seen ? fixTime(m.last_seen) : null]]),
+        section("m_sev", chips),
+        p.score != null ? section("m_posture", posture(p), facts([["m_policy", p.policy], ["m_pass", p.passed],
+          ["m_fail", p.failed], ["m_scan", p.last_scan ? fixTime(p.last_scan) : null]])) : null,
+      ].filter(Boolean),
+    });
+  }
+
+  // ================================================================ ADMIN: upstream health (rest is in admin.js)
+  LOADERS.admin = async () => {
+    const box = $("w-health");
+    W.loading(box);
+    let h;
+    try { h = await getJSON("/health/upstreams"); } catch (e) { W.error(box, e); return; }
+    const grid = el("div", "health");
+    Object.entries(h.systems).forEach(([name, v]) => {
+      const ok = v === "ok" || v === "demo";
+      const c = el("div", "h");
+      const badge = el("span", "badge " + (ok ? "ok" : "bad"));
+      badge.append(icon(ok ? "check-circle" : "alert-triangle"), el("span", "", v === "demo" ? t("h_demo") : ok ? t("h_ok") : t("h_fail")));
+      c.append(el("b", "", name), badge);
+      if (!ok) c.appendChild(el("span", "muted", errText({ detail: v.replace(/^demo: /, "") })));
+      grid.appendChild(c);
+    });
+    W.data(box, grid);
+  };
+
+  // ================================================================ wiring
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-acat]").forEach((b) => b.addEventListener("click", () => {
+      acat = b.dataset.acat;
+      document.querySelectorAll("[data-acat]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      $("a-lvl").value = acat === "posture" ? "0" : "7";
+      LOADERS.alerts();
+    }));
+    $("a-lvl").addEventListener("change", () => LOADERS.alerts());
+    $("a-q").addEventListener("input", () => { if (alist.length) renderAlerts(); });
+    document.querySelectorAll("[data-itype]").forEach((b) => b.addEventListener("click", () => {
+      itype = b.dataset.itype; ipage = 0;
+      document.querySelectorAll("[data-itype]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      LOADERS.incidents();
+    }));
+    $("i-prev").addEventListener("click", () => { if (ipage > 0) { ipage--; LOADERS.incidents(); } });
+    $("i-next").addEventListener("click", () => { ipage++; LOADERS.incidents(); });
+    $("story-form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const ip = $("story-ip").value.trim();
+      if (ip) location.hash = "#story/" + encodeURIComponent(ip);
+    });
+    $("lookup-go").addEventListener("click", lookupIp);
+    $("ip").addEventListener("keydown", (ev) => { if (ev.key === "Enter") lookupIp(); });
+    $("client").addEventListener("change", () => { $("story-suggest").dataset.loaded = ""; ipage = 0; });
   });
-  new MutationObserver(() => {
-    if ($("app-view").classList.contains("hide")) closeDrawer(); else route();
-  }).observe($("app-view"), { attributes: true, attributeFilter: ["class"] });
-
-  applyLang();
-  setPlaceholder();
 })();

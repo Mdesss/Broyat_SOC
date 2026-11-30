@@ -92,12 +92,7 @@
 
   function openUser(u) {
     const enc = "/admin/users/" + encodeURIComponent(u.username);
-    $("d-title").textContent = u.username;
-    const pill = $("d-pill");
-    pill.className = "pill low";
-    pill.textContent = u.role;
-    const body = $("d-body");
-    body.replaceChildren();
+    const body = el("div", "grid");
 
     const facts = el("dl", "facts");
     [["Status", u.active ? "Active" : "Disabled"],
@@ -109,9 +104,9 @@
     body.appendChild(facts);
 
     const out = el("div");
-    const row = el("div", "ctl");
+    const row = el("div", "wiz-row");
     const btn = (label, fn) => {
-      const b = el("button", "", label);
+      const b = el("button", "btn", label);
       b.type = "button";
       b.addEventListener("click", fn);
       row.appendChild(b);
@@ -121,7 +116,9 @@
       if (d && d.username) { await loadAdmin(); openUser(d); }
     });
     btn("Reset password", async () => {
-      if (!confirm("Reset the password for " + u.username + "?")) return;
+      const ok = await confirmModal({ title: "Reset the password for " + u.username + "?",
+        text: "The old password stops working immediately. The new one is shown once.", ok: "Reset password" });
+      if (!ok) return;
       const d = await act("POST", enc + "/reset-password");
       if (d && d.password) showSecret(out, "New password (shown once):", d.password);
     });
@@ -136,10 +133,10 @@
 
     if (u.role !== "admin") {
       body.appendChild(el("b", "", "Clients"));
-      const box = el("div", "tags");
+      const box = el("div", "chips");
       checkboxes(box, u.clients);
       body.appendChild(box);
-      const save = el("button", "primary", "Save clients");
+      const save = el("button", "btn primary", "Save clients");
       save.type = "button";
       save.addEventListener("click", async () => {
         const d = await act("PATCH", enc, { clients: picked(box) });
@@ -147,9 +144,7 @@
       });
       body.appendChild(save);
     }
-    $("scrim").classList.remove("hide");
-    $("drawer").classList.remove("hide");
-    $("d-close").focus();
+    openDrawer({ pill: el("span", "badge outline", u.role), title: u.username, body: [body] });
   }
 
   async function loadAudit() {
@@ -158,7 +153,7 @@
     body.replaceChildren();
     (Array.isArray(d) ? d : []).forEach((r) => {
       const tr = el("tr");
-      tr.appendChild(el("td", "t", new Date(r.time * 1000).toLocaleString()));
+      tr.appendChild(el("td", "time", new Date(r.time * 1000).toLocaleString()));
       tr.appendChild(el("td", "", r.actor));
       tr.appendChild(el("td", "", r.action));
       tr.appendChild(el("td", "", r.target));
@@ -178,7 +173,7 @@
   }
 
   document.querySelectorAll(".tabs2 button").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll(".tabs2 button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tabs2 button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); });
     const audit = b.dataset.atab === "audit";
     $("au-users").classList.toggle("hide", audit);
     $("au-audit").classList.toggle("hide", !audit);

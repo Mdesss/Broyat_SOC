@@ -114,3 +114,15 @@ def test_hide_ips():
     assert wazuh_client.hide_ips("from 2001:db8::1, ok") == "from [hidden], ok"
     assert wazuh_client.hide_ips("at 10:20:30 on Windows 10.0.19045") == "at 10:20:30 on Windows 10.0.19045"
     assert wazuh_client.hide_ips(None) is None
+
+
+def test_client_chart_and_mitre_use_level_7(as_user):
+    """The client's chart and MITRE list count the same level 7+ alerts as its KPI."""
+    s = as_user("clientb").get("/clients/client-b/summary").json()
+    tl = as_user("clientb").get("/clients/client-b/timeline?hours=24").json()
+    assert sum(x["n"] for x in tl) <= s["critical"] + s["high"] + s["medium"]
+    staff_tl = as_user("analyst").get("/clients/client-b/timeline?hours=24").json()
+    assert sum(x["n"] for x in staff_tl) > sum(x["n"] for x in tl)
+    ids = {m["id"] for m in as_user("clientb").get("/clients/client-b/mitre").json()}
+    assert "T1110.001" not in ids  # only on level-5 alerts
+    assert "T1110" in ids and "T1190" in ids

@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>Broyat SOC</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="pages.js" defer></script>
@@ -12,212 +15,282 @@
 <script src="wizard.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 5v8c0 8-5 13-12 15C9 28 4 23 4 15V7z"/><circle cx="16" cy="15" r="4.5"/></svg>
-    <span>Broyat <b>SOC</b></span>
+
+<!-- ============================================================ login -->
+<section id="login-view" class="login" aria-label="Sign in">
+  <div class="login-brand">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 3l11 4.5v7.8c0 7-4.6 11.9-11 13.7C9.6 27.2 5 22.3 5 15.3V7.5z"/><path class="tick" d="M11 16l3.5 3.5L21 13"/></svg><span>Broyat SOC</span></div>
+    <div>
+      <h1 data-i="tagline"></h1>
+      <p data-i="sub"></p>
+    </div>
+    <ul class="login-points">
+      <li><svg class="i" data-icon="eye"></svg><span data-i="lp1"></span></li>
+      <li><svg class="i" data-icon="zap"></svg><span data-i="lp2"></span></li>
+      <li><svg class="i" data-icon="lock"></svg><span data-i="lp3"></span></li>
+    </ul>
+    <svg class="login-grid" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 10l80 33v57c0 51-34 86-80 100-46-14-80-49-80-100V43z"/><path d="M100 40l52 22v38c0 34-22 57-52 66-30-9-52-32-52-66V62z"/></svg>
   </div>
-  <div class="tools">
-    <label id="client-wrap" class="pill-sel hide"><span data-i="client"></span><select id="client"></select></label>
-    <span id="who" class="muted"></span>
-    <button id="lang" type="button" class="ghost"></button>
-    <button id="out" type="button" class="ghost hide" data-i="logout"></button>
-  </div>
-</header>
-<main>
-<section id="login-view">
-  <div class="login-card">
-    <div class="login-art"><h2 data-i="tagline"></h2><p data-i="sub"></p></div>
-    <form id="login-form">
-      <h3 data-i="signin"></h3>
-      <label><span data-i="user"></span><input id="u" autocomplete="username" required maxlength="64"></label>
-      <label><span data-i="pass"></span><input id="p" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="primary" data-i="go"></button>
-      <p id="err" class="err"></p>
-    </form>
+  <div class="login-form-wrap">
+    <div>
+      <div class="login-tools">
+        <button type="button" class="btn ghost icon js-theme" data-i-aria="theme"><svg class="i" data-icon="moon"></svg></button>
+        <button type="button" class="btn ghost js-lang"></button>
+      </div>
+      <form id="login-form" class="login-form" novalidate>
+        <h2 data-i="signin"></h2>
+        <p class="muted" data-i="signin_sub"></p>
+        <label class="field"><span data-i="user"></span><input id="u" class="input" autocomplete="username" required maxlength="64" autocapitalize="none" spellcheck="false"></label>
+        <label class="field"><span data-i="pass"></span><input id="p" class="input" type="password" autocomplete="current-password" required></label>
+        <p id="err" class="form-error" role="alert"></p>
+        <button type="submit" class="btn primary" data-i="go"></button>
+      </form>
+    </div>
   </div>
 </section>
-<div id="app-view" class="shell hide">
-  <nav class="side-nav" aria-label="Main">
-    <button id="nav-toggle" type="button" class="ghost nav-toggle" aria-label="Collapse"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <a href="#overview" data-page="overview" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span data-i="nav_overview"></span></a>
-    <a href="#alerts" data-page="alerts"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 004 0"/></svg><span data-i="nav_alerts"></span></a>
-    <a href="#machines" data-page="machines"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i="nav_machines"></span></a>
-  <a href="#admin" data-page="admin" class="admin-only"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span data-i="nav_admin"></span></a>
+
+<!-- ============================================================ app -->
+<div id="app-view" class="hide">
+<div class="shell">
+  <nav class="sidebar" id="sidebar" aria-label="Main">
+    <a class="brand" href="#overview"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 3l11 4.5v7.8c0 7-4.6 11.9-11 13.7C9.6 27.2 5 22.3 5 15.3V7.5z"/><path class="tick" d="M11 16l3.5 3.5L21 13"/></svg><span>Broyat <b>SOC</b></span></a>
+    <div class="nav">
+      <a href="#overview" data-page="overview"><svg class="i" data-icon="grid"></svg><span data-i="nav_overview"></span></a>
+      <a href="#alerts" data-page="alerts"><svg class="i" data-icon="bell"></svg><span data-i="nav_alerts"></span></a>
+      <a href="#incidents" data-page="incidents" class="staff-only"><svg class="i" data-icon="folder"></svg><span data-i="nav_incidents"></span></a>
+      <a href="#response" data-page="response" class="staff-only"><svg class="i" data-icon="zap"></svg><span data-i="nav_response"></span></a>
+      <a href="#story" data-page="story" class="staff-only"><svg class="i" data-icon="route"></svg><span data-i="nav_story"></span></a>
+      <a href="#machines" data-page="machines"><svg class="i" data-icon="monitor"></svg><span data-i="nav_machines"></span></a>
+      <a href="#admin" data-page="admin" class="admin-only"><svg class="i" data-icon="users"></svg><span data-i="nav_admin"></span></a>
+    </div>
+    <div class="sidebar-foot">
+      <button id="nav-toggle" type="button" class="btn ghost icon" data-i-aria="collapse"><svg class="i" data-icon="chevron-left"></svg></button>
+    </div>
   </nav>
-  <div class="content">
-  <section id="page-overview" class="page on">
-    <div class="title-row">
-      <div><h1 data-i="overview"></h1><p class="muted" data-i="last24"></p></div>
-      <span id="status" class="muted"></span>
-    </div>
-    <div class="kpis">
-      <div class="card kpi k-crit"><span data-i="critical"></span><b id="n-critical">0</b></div>
-      <div class="card kpi k-high"><span data-i="high"></span><b id="n-high">0</b></div>
-      <div class="card kpi k-med"><span data-i="medium"></span><b id="n-medium">0</b></div>
-      <div class="card kpi k-low"><span data-i="low"></span><b id="n-low">0</b></div>
-    </div>
-    <div class="row2">
-      <div class="card"><h3 data-i="sevmix"></h3><div id="donut"></div></div>
-      <div class="card"><h3 data-i="perhour"></h3><div id="bars"></div>
-        <div class="axis"><span data-i="ago"></span><span data-i="now"></span></div></div>
-    </div>
-    <div class="row3">
-      <div class="card">
-        <div class="card-head">
-          <h3 data-i="queue"></h3>
-          <div class="ctl">
-            <div class="seg">
-              <button type="button" data-cat="threats" class="on" data-i="threats"></button>
-              <button type="button" data-cat="posture" data-i="posture"></button>
-            </div>
-            <select id="lvl">
-              <option value="0" data-i="all"></option>
-              <option value="5" selected>5+</option>
-              <option value="7">7+</option>
-              <option value="10">10+</option>
-            </select>
-            <button id="refresh" type="button" data-i="refresh"></button>
-          </div>
+
+  <div class="main">
+    <header class="topbar">
+      <button id="menu-btn" type="button" class="btn ghost icon" data-i-aria="menu" aria-controls="sidebar" aria-expanded="false"><svg class="i" data-icon="menu"></svg></button>
+      <label class="client-pick"><span class="lbl muted" data-i="client"></span><select id="client" class="input"></select></label>
+      <span class="spacer"></span>
+      <span id="demo-badge" class="badge demo hide" data-i-title="demo_hint"><svg class="i" data-icon="flask"></svg><span data-i="demo"></span></span>
+      <span id="updated" class="updated" aria-live="polite"><svg class="i sm" data-icon="clock"></svg><span class="lbl" data-i="updated"></span><span id="updated-at" class="tnum">—</span></span>
+      <button id="refresh" type="button" class="btn ghost icon" data-i-aria="refresh"><svg class="i" data-icon="refresh"></svg></button>
+      <button type="button" class="btn ghost icon js-theme" data-i-aria="theme"><svg class="i" data-icon="moon"></svg></button>
+      <button type="button" class="btn ghost js-lang"></button>
+      <div class="usermenu">
+        <button id="user-btn" type="button" class="btn ghost" aria-haspopup="true" aria-expanded="false" aria-controls="user-pop"><svg class="i" data-icon="user"></svg><span class="uname" id="who"></span></button>
+        <div id="user-pop" class="usermenu-pop hide">
+          <div class="who"><b id="who-name"></b><span class="muted" id="who-role"></span></div>
+          <button id="out" type="button" class="btn ghost"><svg class="i" data-icon="logout"></svg><span data-i="logout"></span></button>
         </div>
-        <div class="scroll"><table>
-          <thead><tr><th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
-            <th data-i="desc"></th><th class="col-who" data-i="who2"></th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table></div>
-        <p id="empty" class="muted hide" data-i="none"></p>
       </div>
-      <div class="side">
+    </header>
+
+    <main class="content" id="content" tabindex="-1">
+
+      <!-- ===================================== Overview -->
+      <section id="page-overview" class="page" aria-labelledby="h-overview">
+        <div class="page-head"><div><h1 id="h-overview" data-i="overview"></h1><p id="ov-sub"></p></div></div>
+        <div class="grid g-kpi">
+          <div class="card kpi" id="k-alerts"></div>
+          <div class="card kpi" id="k-cases"></div>
+          <div class="card kpi" id="k-blocked"></div>
+          <div class="card kpi" id="k-machines"></div>
+        </div>
+        <div class="grid g-2-1">
+          <div class="card"><div class="card-head"><h2 data-i="perhour"></h2><span class="sub" data-i="last24"></span></div><div class="card-body" id="w-hourly"></div></div>
+          <div class="card"><div class="card-head"><h2 data-i="sevmix"></h2><span class="sub" data-i="last24"></span></div><div class="card-body" id="w-sev"></div></div>
+        </div>
+        <div class="grid g-1-1">
+          <div class="card staff-only"><div class="card-head"><h2 data-i="top_attackers"></h2><span class="sub" data-i="click_story"></span></div><div class="card-body flush" id="w-attackers"></div></div>
+          <div class="card client-only"><div class="card-head"><h2 data-i="what_happened"></h2><span class="sub" data-i="last24"></span></div><div class="card-body flush" id="w-plain"></div></div>
+          <div class="card"><div class="card-head"><h2 data-i="top_mitre"></h2><span class="sub" data-i="mitre_sub"></span></div><div class="card-body flush" id="w-mitre"></div></div>
+        </div>
+        <div class="grid g-1-1 staff-only">
+          <div class="card"><div class="card-head"><h2 data-i="latest_high"></h2><a href="#alerts" class="sub" data-i="see_all"></a></div><div class="card-body flush" id="w-latest"></div></div>
+          <div class="card"><div class="card-head"><h2 data-i="soar_recent"></h2><a href="#response" class="sub" data-i="see_all"></a></div><div class="card-body flush" id="w-soar-mini"></div></div>
+        </div>
+      </section>
+
+      <!-- ===================================== Alerts -->
+      <section id="page-alerts" class="page" aria-labelledby="h-alerts">
+        <div class="page-head"><div><h1 id="h-alerts" data-i="nav_alerts"></h1><p id="a-count"></p></div></div>
         <div class="card">
-          <div class="card-head"><h3 data-i="machines"></h3><span id="m-count" class="muted"></span></div>
-          <ul id="agents" class="list"></ul>
-          <p id="no-agents" class="muted hide" data-i="nomachines"></p>
-        </div>
-        <div id="lookup-box" class="card">
-          <h3 data-i="lookupip"></h3>
-          <div class="ctl"><input id="ip" maxlength="45" placeholder="8.8.8.8"><button id="lookup-go" type="button" class="primary" data-i="check"></button></div>
-          <div id="lookup-out"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section id="page-alerts" class="page">
-    <div class="title-row"><div><h1 data-i="pg_alerts"></h1><p class="muted" id="a-count"></p></div></div>
-    <div class="card">
-      <div class="card-head">
-        <div class="ctl">
-          <div class="tabs">
-            <button type="button" data-acat="threats" class="on" data-i="threats"></button>
-            <button type="button" data-acat="posture" data-i="posture"></button>
+          <div class="card-head">
+            <div class="seg" role="group" data-i-aria="category">
+              <button type="button" data-acat="threats" aria-pressed="true" data-i="threats"></button>
+              <button type="button" data-acat="posture" aria-pressed="false" data-i="posture"></button>
+            </div>
+            <div class="page-head actions">
+              <label class="field"><span class="sr-only" data-i="level"></span>
+                <select id="a-lvl" class="input">
+                  <option value="0" data-i="lvl_all"></option>
+                  <option value="5">5+</option>
+                  <option value="7" selected>7+</option>
+                  <option value="10">10+</option>
+                  <option value="12">12+</option>
+                </select></label>
+              <label class="field"><span class="sr-only" data-i="search"></span><input id="a-q" type="search" class="input" maxlength="60" data-i-ph="search"></label>
+            </div>
           </div>
-          <select id="a-lvl">
-            <option value="0" data-i="all"></option>
-            <option value="5" selected>5+</option>
-            <option value="7">7+</option>
-            <option value="10">10+</option>
-          </select>
-          <input id="a-q" type="search" maxlength="60">
+          <div class="card-body flush" id="w-alerts"></div>
         </div>
-        <button id="a-refresh" type="button" data-i="refresh"></button>
-      </div>
-      <div class="scroll"><table>
-        <thead><tr><th data-i="time"></th><th data-i="level"></th><th data-i="agent"></th>
-          <th data-i="desc"></th><th class="col-who" data-i="who2"></th></tr></thead>
-        <tbody id="a-rows"></tbody>
-      </table></div>
-      <p id="a-empty" class="muted hide" data-i="none"></p>
-    </div>
-  </section>
-  <section id="page-admin" class="page">
-    <div class="title-row"><div><h1 data-i="nav_admin"></h1><p class="muted">Users and audit log</p></div><span id="au-msg" class="muted"></span><button id="wiz-open" type="button" class="primary">＋ Add client</button></div>
-    <div class="tabs2"><button type="button" data-atab="users" class="on">Users</button><button type="button" data-atab="audit">Audit log</button></div>
-    <div id="au-users">
-      <div id="wiz-card" class="card hide">
-        <div class="card-head"><h3>Add a client</h3><button id="wiz-close" type="button" class="ghost" aria-label="Close">✕</button></div>
-        <div class="stepper"><span data-s="1" class="on">1 · Name</span><span data-s="2">2 · Install</span><span data-s="3">3 · Approve</span><span data-s="4">4 · Login</span></div>
-        <p id="wiz-msg" class="err"></p>
-        <div id="wiz-1">
-          <div class="wiz-row">
-            <input id="wiz-name" placeholder="Display name, e.g. ACLEDA Bank" maxlength="80">
-            <input id="wiz-id" placeholder="short id, e.g. acleda" maxlength="40">
-            <button id="wiz-create" type="button" class="primary">Create client</button>
+      </section>
+
+      <!-- ===================================== Incidents -->
+      <section id="page-incidents" class="page" aria-labelledby="h-incidents">
+        <div class="page-head"><div><h1 id="h-incidents" data-i="nav_incidents"></h1><p data-i="incidents_sub"></p></div></div>
+        <div class="card">
+          <div class="card-head">
+            <div class="seg" role="tablist" data-i-aria="nav_incidents">
+              <button type="button" role="tab" data-itype="alert" aria-selected="true" data-i="th_alerts"></button>
+              <button type="button" role="tab" data-itype="case" aria-selected="false" data-i="th_cases"></button>
+            </div>
+            <div class="actions page-head">
+              <button id="i-prev" type="button" class="btn sm" data-i="prev"></button>
+              <span id="i-page" class="muted tnum"></span>
+              <button id="i-next" type="button" class="btn sm" data-i="next"></button>
+            </div>
           </div>
-          <p class="muted">The short id is permanent (lowercase letters, digits, dashes). The display name is what people see and can be changed later.</p>
+          <div class="card-body flush" id="w-incidents" role="tabpanel"></div>
         </div>
-        <div id="wiz-2" class="hide">
-          <div class="wiz-row">
-            <div class="tabs3"><button type="button" data-os="windows" class="on">Windows</button><button type="button" data-os="linux">Linux</button></div>
-            <input id="wiz-agent" placeholder="Machine name (optional)" maxlength="40">
-            <button id="wiz-regen" type="button">Update</button>
+      </section>
+
+      <!-- ===================================== Response -->
+      <section id="page-response" class="page" aria-labelledby="h-response">
+        <div class="page-head"><div><h1 id="h-response" data-i="nav_response"></h1><p data-i="response_sub"></p></div></div>
+        <div class="grid g-2-1">
+          <div class="card"><div class="card-head"><h2 data-i="soar_runs"></h2><span class="sub" data-i="soar_sub"></span></div><div class="card-body flush" id="w-soar"></div></div>
+          <div class="card"><div class="card-head"><h2 data-i="blocked_now"></h2><span class="sub" id="blocked-sub"></span></div><div class="card-body flush" id="w-blocked"></div></div>
+        </div>
+        <div class="card" id="lookup-box">
+          <div class="card-head"><h2 data-i="lookupip"></h2><span class="sub" data-i="lookup_sub"></span></div>
+          <div class="card-body">
+            <div class="wiz-row"><label class="field"><span class="sr-only" data-i="ip"></span><input id="ip" class="input mono" maxlength="45" placeholder="8.8.8.8" autocomplete="off" spellcheck="false"></label>
+              <button id="lookup-go" type="button" class="btn primary" data-i="check"></button></div>
+            <div id="lookup-out" aria-live="polite"></div>
           </div>
-          <div id="wiz-cmds"></div>
-          <p class="muted">These commands contain the enrollment password. Share them privately, and never paste them into chats or tickets.</p>
-          <button id="wiz-next2" type="button" class="primary">I ran it, wait for the machine →</button>
         </div>
-        <div id="wiz-3" class="hide">
-          <p id="wiz-wait" class="muted">Waiting for the machine to appear. It can take a minute after the install.</p>
-          <div class="scroll"><table>
-            <thead><tr><th>Machine</th><th>IP</th><th></th></tr></thead>
-            <tbody id="wiz-rows"></tbody>
-          </table></div>
+      </section>
+
+      <!-- ===================================== Attack story -->
+      <section id="page-story" class="page" aria-labelledby="h-story">
+        <div class="page-head"><div><h1 id="h-story" data-i="nav_story"></h1><p data-i="story_sub"></p></div></div>
+        <div class="card"><div class="card-body">
+          <form id="story-form" class="story-search">
+            <label class="field"><span data-i="attacker_ip"></span><input id="story-ip" class="input mono" maxlength="45" placeholder="172.20.10.3" autocomplete="off" spellcheck="false"></label>
+            <button type="submit" class="btn primary"><svg class="i" data-icon="search"></svg><span data-i="show_story"></span></button>
+          </form>
+          <div id="story-suggest" class="chips" aria-live="polite"></div>
+        </div></div>
+        <div id="w-story"></div>
+      </section>
+
+      <!-- ===================================== Machines -->
+      <section id="page-machines" class="page" aria-labelledby="h-machines">
+        <div class="page-head"><div><h1 id="h-machines" data-i="nav_machines"></h1><p id="m-count"></p></div></div>
+        <div class="card"><div class="card-body flush" id="w-machines"></div></div>
+      </section>
+
+      <!-- ===================================== Admin (Yeam Ops features, restyled) -->
+      <section id="page-admin" class="page" aria-labelledby="h-admin">
+        <div class="page-head">
+          <div><h1 id="h-admin" data-i="nav_admin"></h1><p data-i="admin_sub"></p></div>
+          <div class="actions"><span id="au-msg" class="form-error" role="status"></span><button id="wiz-open" type="button" class="btn primary"><svg class="i" data-icon="plus"></svg><span data-i="add_client"></span></button></div>
         </div>
-        <div id="wiz-4" class="hide">
-          <p>Create the first login for this client (role: client, the read-only safe view).</p>
-          <div class="wiz-row">
-            <input id="wiz-login" maxlength="32" placeholder="username">
-            <button id="wiz-user" type="button" class="primary">Create login</button>
-            <button id="wiz-done" type="button">Finish</button>
+        <div class="card"><div class="card-head"><h2 data-i="health"></h2><span class="sub" data-i="health_sub"></span></div><div class="card-body" id="w-health"></div></div>
+        <div class="seg tabs2" role="tablist"><button type="button" role="tab" data-atab="users" aria-selected="true" class="on" data-i="users"></button><button type="button" role="tab" data-atab="audit" aria-selected="false" data-i="audit"></button></div>
+        <div id="au-users" class="grid">
+          <div id="wiz-card" class="card hide">
+            <div class="card-head"><h2 data-i="add_client"></h2><button id="wiz-close" type="button" class="btn ghost icon" data-i-aria="close"><svg class="i" data-icon="x"></svg></button></div>
+            <div class="card-body">
+              <div class="stepper"><span data-s="1" class="on">1 · Name</span><span data-s="2">2 · Install</span><span data-s="3">3 · Approve</span><span data-s="4">4 · Login</span></div>
+              <p id="wiz-msg" class="form-error" role="alert"></p>
+              <div id="wiz-1">
+                <div class="wiz-row">
+                  <input id="wiz-name" class="input" placeholder="Display name, e.g. ACLEDA Bank" maxlength="80" aria-label="Display name">
+                  <input id="wiz-id" class="input mono" placeholder="short id, e.g. acleda" maxlength="40" aria-label="Short id">
+                  <button id="wiz-create" type="button" class="btn primary">Create client</button>
+                </div>
+                <p class="muted">The short id is permanent (lowercase letters, digits, dashes). The display name is what people see and can be changed later.</p>
+              </div>
+              <div id="wiz-2" class="hide">
+                <div class="wiz-row">
+                  <div class="seg tabs3"><button type="button" data-os="windows" class="on" aria-pressed="true">Windows</button><button type="button" data-os="linux" aria-pressed="false">Linux</button></div>
+                  <input id="wiz-agent" class="input" placeholder="Machine name (optional)" maxlength="40" aria-label="Machine name">
+                  <button id="wiz-regen" type="button" class="btn">Update</button>
+                </div>
+                <div id="wiz-cmds"></div>
+                <p class="muted">These commands contain the enrollment password. Share them privately, and never paste them into chats or tickets.</p>
+                <button id="wiz-next2" type="button" class="btn primary">I ran it, wait for the machine →</button>
+              </div>
+              <div id="wiz-3" class="hide">
+                <p id="wiz-wait" class="muted">Waiting for the machine to appear. It can take a minute after the install.</p>
+                <div class="table-wrap"><table class="t"><thead><tr><th>Machine</th><th>IP</th><th></th></tr></thead><tbody id="wiz-rows"></tbody></table></div>
+              </div>
+              <div id="wiz-4" class="hide">
+                <p>Create the first login for this client (role: client, the read-only safe view).</p>
+                <div class="wiz-row">
+                  <input id="wiz-login" class="input" maxlength="32" placeholder="username" aria-label="Username">
+                  <button id="wiz-user" type="button" class="btn primary">Create login</button>
+                  <button id="wiz-done" type="button" class="btn">Finish</button>
+                </div>
+                <div id="wiz-secret"></div>
+              </div>
+            </div>
           </div>
-          <div id="wiz-secret"></div>
+          <div id="pend-card" class="card hide">
+            <div class="card-head"><h2 data-i="pending"></h2></div>
+            <div class="card-body flush"><div class="table-wrap"><table class="t">
+              <thead><tr><th>Machine</th><th>Client</th><th>IP</th><th>Added</th><th></th></tr></thead>
+              <tbody id="pend-rows"></tbody>
+            </table></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 data-i="new_user"></h2></div>
+            <div class="card-body">
+              <div class="wiz-row">
+                <input id="nu-name" class="input" placeholder="username" maxlength="32" autocomplete="off" aria-label="Username">
+                <select id="nu-role" class="input" aria-label="Role"><option value="analyst">analyst</option><option value="client">client</option><option value="admin">admin</option></select>
+                <button id="nu-go" type="button" class="btn primary">Create</button>
+              </div>
+              <div id="nu-clients" class="chips"></div>
+              <div id="nu-secret"></div>
+            </div>
+          </div>
+          <div class="card"><div class="card-body flush"><div class="table-wrap"><table class="t">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Clients</th><th>Telegram</th></tr></thead>
+            <tbody id="au-rows"></tbody>
+          </table></div></div></div>
         </div>
-      </div>
-      <div id="pend-card" class="card hide">
-        <h3>Pending machines (waiting for approval)</h3>
-        <div class="scroll"><table>
-          <thead><tr><th>Machine</th><th>Client</th><th>IP</th><th>Added</th><th></th></tr></thead>
-          <tbody id="pend-rows"></tbody>
-        </table></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>New user</h3>
-        <div class="ctl">
-          <input id="nu-name" placeholder="username" maxlength="32" autocomplete="off">
-          <select id="nu-role"><option value="analyst">analyst</option><option value="client">client</option><option value="admin">admin</option></select>
-          <button id="nu-go" type="button" class="primary">Create</button>
-        </div>
-        <div id="nu-clients" class="tags" style="margin-top:10px"></div>
-        <div id="nu-secret"></div>
-      </div>
-      <div class="card" style="margin-top:16px"><div class="scroll"><table>
-        <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Clients</th><th>Telegram</th></tr></thead>
-        <tbody id="au-rows"></tbody>
-      </table></div></div>
-    </div>
-    <div id="au-audit" class="card hide" style="margin-top:16px"><div class="scroll"><table>
-      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
-      <tbody id="ad-rows"></tbody>
-    </table></div></div>
-  </section>
-  <section id="page-machines" class="page">
-    <div class="title-row"><div><h1 data-i="pg_machines"></h1></div></div>
-    <div class="card">
-      <div class="scroll"><table>
-        <thead><tr><th data-i="agent"></th><th data-i="status"></th><th data-i="os"></th><th data-i="m_alerts"></th><th data-i="m_posture"></th><th data-i="seen"></th></tr></thead>
-        <tbody id="m-rows"></tbody>
-      </table></div>
-      <p id="m-empty" class="muted hide" data-i="nomachines"></p>
-    </div>
-  </section>
+        <div id="au-audit" class="card hide"><div class="card-body flush"><div class="table-wrap"><table class="t">
+          <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+          <tbody id="ad-rows"></tbody>
+        </table></div></div></div>
+      </section>
+    </main>
   </div>
 </div>
-</main>
+</div>
+
+<!-- ============================================================ overlays -->
 <div id="scrim" class="scrim hide"></div>
 <aside id="drawer" class="drawer hide" role="dialog" aria-modal="true" aria-labelledby="d-title">
   <div class="drawer-head">
-    <div><span id="d-pill" class="pill low"></span><h2 id="d-title"></h2></div>
-    <button id="d-close" type="button" class="ghost" aria-label="Close">✕</button>
+    <div><span id="d-pill"></span><h2 id="d-title"></h2></div>
+    <button id="d-close" type="button" class="btn ghost icon" data-i-aria="close"><svg class="i" data-icon="x"></svg></button>
   </div>
   <div id="d-body" class="drawer-body"></div>
 </aside>
+<div id="modal" class="modal hide" role="alertdialog" aria-modal="true" aria-labelledby="m-title" aria-describedby="m-text">
+  <div class="modal-box">
+    <div class="modal-icon"><svg class="i" data-icon="alert-triangle"></svg></div>
+    <h2 id="m-title"></h2>
+    <div id="m-text"></div>
+    <div class="row"><button id="m-cancel" type="button" class="btn"></button><button id="m-ok" type="button" class="btn danger solid"></button></div>
+  </div>
+</div>
+<div id="toasts" class="toast-zone" aria-live="polite"></div>
 </body>
 </html>
