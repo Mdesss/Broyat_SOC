@@ -361,7 +361,9 @@ function sevKey(n) { n = Number(n) || 0; return n >= 12 ? "critical" : n >= 9 ? 
 function levelClass(n) { return { critical: "crit", high: "high", medium: "med", low: "low" }[sevKey(n)]; }
 function sevBadge(level, opts) {
   const k = typeof level === "string" ? level : sevKey(level);
-  const b = el("span", "badge sev-" + k);
+  const bare = typeof level !== "number" || (opts && opts.noLevel);
+  const b = el("span", "badge sev-" + k + (bare && !(opts && opts.count) ? " bare" : ""));
+  b.title = t(k) + (typeof level === "number" ? " · " + level : "");
   b.appendChild(icon(SEV_ICON[k]));
   b.appendChild(el("span", "", t(k)));
   if (typeof level === "number" && !(opts && opts.noLevel)) b.appendChild(el("span", "lvl", String(level)));

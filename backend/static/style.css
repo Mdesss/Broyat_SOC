@@ -29,7 +29,7 @@
   --s-h:4px;--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:48px;--s6:64px;
   --radius:12px;--radius-sm:8px;--radius-pill:999px;
   --t-fast:150ms;--t-med:200ms;--t-slow:250ms;--ease:cubic-bezier(.2,.7,.2,1);
-  --sidebar:240px;--sidebar-mini:72px;--topbar:64px;--control-h:40px;
+  --sidebar:240px;--sidebar-mini:72px;--topbar:64px;--control-h:44px;
 }
 
 /* dark (default) */
@@ -61,8 +61,8 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 var(--fs-sm)/1.5 var(--font-ui);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-html[lang="km"] body{line-height:1.7}
-h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+/* Khmer: taller line-height for running text only (see "language-stable layout" below) */
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.4}
 h1{font-size:var(--fs-xl)}h2{font-size:var(--fs-lg)}h3{font-size:var(--fs-md)}
 p{margin:0}
 a{color:var(--accent);text-underline-offset:2px}
@@ -146,7 +146,8 @@ a.chip:hover{border-color:var(--accent)}
 .login-grid{position:absolute;inset:auto -10% -30% auto;width:420px;height:420px;opacity:.12;pointer-events:none}
 .login-grid path{stroke:#ffffff;fill:none;stroke-width:1}
 .login-form-wrap{display:flex;align-items:center;justify-content:center;padding:var(--s5) var(--s3)}
-.login-form{width:100%;max-width:360px;display:grid;gap:var(--s2)}
+.login-panel{width:100%;max-width:400px}
+.login-form{width:100%;max-width:400px;display:grid;gap:var(--s2)}
 .login-form h2{font-size:var(--fs-xl)}
 .login-form .btn{width:100%}
 .login-tools{display:flex;gap:var(--s1);justify-content:flex-end;margin-bottom:var(--s3)}
@@ -466,3 +467,114 @@ button.chip.mono{font-family:var(--font-mono)}
   .topbar .client-pick select{min-width:0;max-width:160px}
 }
 @media (max-width:420px){.updated{display:none}}
+
+/* ================================================================ language-stable layout
+   Switching EN <-> KM must not change the size or position of any box.
+   Rules: sizes come from fixed values, never from text length; controls, nav, badges and
+   table cells have a fixed line-height; long text wraps or truncates INSIDE its box. */
+:root{--lh:22px}                                   /* 14px text, same in both languages */
+body{line-height:var(--lh)}
+html[lang="km"] :is(p,.field>span,.say,.callout,.page-head p,.login-brand p,.login-points li,.state p,.modal-box p,.banner){line-height:1.7}
+/* controls: fixed height, fixed line-height */
+.btn,.input,select.input,.seg button,.nav a,.chk,.badge,.chip,.stepper span{line-height:20px}
+.btn,.input,select.input{height:var(--control-h);min-height:0}
+.btn.sm{height:32px}
+.seg button{height:36px;min-height:0}
+.btn>span,.seg button,.nav a span,.badge>span,.chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* language button: fixed box so "EN" / "ខ្មែរ" never move the theme icon */
+.js-lang{width:64px;height:40px;min-height:0;padding:0;justify-content:center}
+.topbar .btn.icon,.login-tools .btn.icon{width:40px;height:40px}
+/* top bar: fixed-width pieces */
+.topbar .client-pick .lbl{width:72px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#demo-badge{width:156px;justify-content:center}
+.updated{width:96px}
+.updated .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+#updated-at{width:76px}
+/* login: title, subtitle, labels and error line reserve their space */
+.login-form h2{min-height:34px}
+.login-form>p.muted{min-height:48px}               /* 2 lines of Khmer at 1.7 */
+.field>span{display:block;height:21px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.form-error{min-height:24px}
+.login-brand h1{min-height:calc(3 * 1.15 * var(--fs-kpi))}
+.login-brand>div>p{min-height:calc(2 * 1.7 * var(--fs-md))}
+.login-points li{min-height:24px}
+/* sidebar & nav: fixed widths/heights, labels truncate */
+.nav a{height:40px;min-height:0}
+.nav a span{min-width:0}
+.nav-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* page headings: fixed height */
+.page-head{min-height:62px;align-items:flex-start}
+.page-head h1{height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-head p{height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.page-head>div:first-child{min-width:0;flex:1}
+.card-head h2,.card-head .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card-head{flex-wrap:nowrap;min-height:40px}
+.card-head h2{flex:0 1 auto}
+.card-head .sub{flex:0 1 auto;text-align:right}
+.card-head>.seg,.card-head>.actions{flex:none}
+/* KPI tiles: fixed height, label one line */
+.kpi{height:152px;overflow:hidden}
+.kpi-label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kpi-context{height:56px;overflow:hidden;align-content:flex-start}
+/* tabs / segmented controls: equal fixed widths */
+.seg button{width:168px;padding:0 12px}
+.tabs3 button{width:110px}
+/* badges: fixed widths where they line up in columns */
+.badge[class*="sev-"]{width:124px;justify-content:flex-start}
+.badge[class*="sev-"].bare{width:96px}
+.badge.ok,.badge.bad,.badge.warn,.badge.neutral{max-width:100%}
+.t td>.badge.ok,.t td>.badge.bad,.t td>.badge.warn,.t td>.badge.neutral,
+.list>li>.badge.ok,.list>li>.badge.bad{width:112px;justify-content:flex-start}
+/* tables: fixed layout, so column widths come from the header widths, not the text */
+table.t{table-layout:fixed;min-width:560px}
+.t th,.t td{line-height:20px}
+.t th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td{overflow:hidden;text-overflow:ellipsis}
+.t td:not(.wrap){white-space:nowrap}
+.t th.sortable button>span{overflow:hidden;text-overflow:ellipsis}
+.t td .chips{flex-wrap:nowrap;overflow:hidden;min-width:0}
+.t td .bar-cell{min-width:0}
+/* lists and plain-language rows: clamp to fixed line counts */
+.list .title,.plain .say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.list .title{height:44px;line-height:22px}
+.plain .say{height:54px;line-height:27px}
+html[lang="km"] .plain .say{line-height:27px}
+.list .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;line-height:20px}
+/* timeline labels: one line */
+.tl-step{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;line-height:20px}
+.tl-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px;height:24px}
+.stat .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend-row .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-summary span{white-space:nowrap}
+/* story search: fixed-width submit button */
+#story-form .btn{width:180px}
+@media (max-width:640px){
+  .seg button{width:auto;flex:1}
+  .seg{display:flex;width:100%}
+  #demo-badge{width:40px;padding:0}
+  #demo-badge>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .page-head p{white-space:normal;height:48px}
+}
+.badge[class*="sev-"].count{width:auto;min-width:0}      /* count-only chips in machine rows */
+.kpi-context .badge[class*="sev-"]{width:124px}
+/* fixed widths for text buttons and status badges (found by the EN/KM measuring script) */
+.badge.res{width:120px;justify-content:flex-start}
+.badge.status-badge{width:200px;height:28px;justify-content:flex-start}
+.th-link{width:172px;justify-content:space-between}
+.btn.fixed-act{width:124px;justify-content:flex-start}
+#i-prev,#i-next{width:104px}
+#i-page{display:inline-block;width:72px;text-align:center}
+#a-lvl{width:150px}
+#a-q{width:260px}
+#lookup-go{width:128px;flex:none}
+#wiz-open{width:184px;justify-content:flex-start}
+#ip{width:240px;flex:none}
+.wiz-row .field{flex:none}
+.banner{min-height:52px;align-items:center}
+.tl-rule{display:inline-block;width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-mean{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;line-height:20px;max-width:100%}
+.tl-meta{min-width:0}
+@media (max-width:640px){
+  .tl-mean{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:40px}
+  .tl-row .grow{flex-basis:100%}
+}

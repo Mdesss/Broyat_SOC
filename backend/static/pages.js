@@ -14,7 +14,14 @@
     if (content instanceof Node) c.appendChild(content); else if (content != null) c.textContent = content;
     return c;
   }
-  function th(label, cls) { const h = el("th", cls || "", label); h.scope = "col"; return h; }
+  // Header with a fixed width: with table-layout:fixed the columns never depend on text length.
+  function th(label, cls, w) {
+    const h = el("th", cls || "", label);
+    h.scope = "col";
+    h.title = label;
+    if (w) h.style.width = w + "px";
+    return h;
+  }
   function table(heads, rows, opts) {
     const wrap = el("div", "table-wrap");
     if (opts && opts.height) wrap.style.setProperty("--table-h", opts.height);
@@ -48,12 +55,12 @@
   function resultBadge(result) {
     const map = { success: ["ok", "check-circle"], failed: ["bad", "alert-octagon"], running: ["warn", "clock"] };
     const [cls, ic] = map[result] || ["neutral", "info"];
-    const b = el("span", "badge " + cls);
+    const b = el("span", "badge res " + cls);
     b.append(icon(ic), el("span", "", t(result) || result));
     return b;
   }
   function blockedBadge(yes) {
-    const b = el("span", "badge " + (yes ? "ok" : "warn"));
+    const b = el("span", "badge res " + (yes ? "ok" : "warn"));
     b.append(icon(yes ? "lock" : "unlock"), el("span", "", t(yes ? "blocked" : "not_blocked")));
     return b;
   }
@@ -108,7 +115,7 @@
       const total = staff ? s.critical + s.high + s.medium + s.low : s.critical + s.high + s.medium;
       const ctx = [];
       ["critical", "high", "medium"].forEach((k) => {
-        if (s[k]) { const b = sevBadge(k, { noLevel: true }); b.appendChild(el("span", "lvl", nf(s[k]))); ctx.push(b); }
+        if (s[k]) { const b = sevBadge(k, { noLevel: true, count: true }); b.appendChild(el("span", "lvl", nf(s[k]))); ctx.push(b); }
       });
       if (!ctx.length) ctx.push(t("none_high"));
       kpi(kA, { icon: "bell", label: t(lA), value: nf(total), ctx, alarm: s.critical > 0 });
@@ -129,7 +136,7 @@
       const down = list.length - up;
       const ctx = [];
       if (down) {
-        const b = el("span", "badge warn");
+        const b = el("span", "badge res warn");
         b.append(icon("alert-triangle"), el("span", "", tf("k_machines_ctx", { n: down })));
         ctx.push(b);
       } else ctx.push(list.length ? t("k_machines_ok") : t("none_machines"));
@@ -251,7 +258,7 @@
       tr.appendChild(timeCell(a.last_seen));
       return clickRow(tr, () => { location.hash = "#story/" + encodeURIComponent(a.ip); }, t("nav_story_from") + ": " + a.ip);
     });
-    W.data(box, table([t("ip"), t("count"), t("max_level"), th(t("blocked"), "col-opt"), t("last_seen")], rows));
+    W.data(box, table([th(t("ip"), "", 150), th(t("count"), "", 130), th(t("max_level"), "", 148), th(t("blocked"), "col-opt", 140), th(t("last_seen"))], rows));
   }
 
   async function mitre(box, staff) {
@@ -276,7 +283,7 @@
       tr.appendChild(td(bc));
       return tr;
     });
-    W.data(box, table(staff ? [t("technique"), t("meaning"), t("count")] : [t("meaning"), t("count")], rows));
+    W.data(box, table(staff ? [th(t("technique"), "", 190), th(t("meaning")), th(t("count"), "", 130)] : [th(t("meaning")), th(t("count"), "", 130)], rows));
   }
 
   async function latestHigh(box) {
@@ -377,8 +384,9 @@
     try { alist = await getJSON(C() + "/alerts?" + q); } catch (e) { W.error(box, e); $("a-count").textContent = ""; return; }
     renderAlerts();
   };
-  function sortHead(label, key) {
+  function sortHead(label, key, w) {
     const h = el("th", "sortable");
+    if (w) h.style.width = w + "px";
     h.scope = "col";
     const b = el("button");
     b.type = "button";
@@ -427,9 +435,9 @@
       }
       return clickRow(tr, () => openAlert(a), `${t(sevKey(a.level))} ${a.level}: ${a.description || ""}`);
     });
-    const heads = [sortHead(t("severity"), "level"), sortHead(t("time"), "time"), th(t("machine"), "col-opt"), t("desc")];
-    if (acat === "posture") heads.push(t("result"));
-    if (staff && acat === "threats") heads.push(t("srcip"), th(t("mitre"), "col-opt"));
+    const heads = [sortHead(t("severity"), "level", 152), sortHead(t("time"), "time", 136), th(t("machine"), "col-opt", 170), th(t("desc"))];
+    if (acat === "posture") heads.push(th(t("result"), "", 120));
+    if (staff && acat === "threats") heads.push(th(t("srcip"), "", 150), th(t("mitre"), "col-opt", 180));
     W.data(box, table(heads, rows, { height: "68vh" }));
   }
 
@@ -537,23 +545,23 @@
       const ti = el("span", "", it.title); ti.title = it.title;
       tr.appendChild(td(ti, "trunc"));
       const open = (it.stage || it.status || "").toLowerCase() !== "closed";
-      tr.appendChild(td(el("span", "badge " + (open ? "warn" : "neutral"), it.status || "—")));
+      tr.appendChild(td(el("span", "badge res " + (open ? "warn" : "neutral"), it.status || "—")));
       const tags = el("div", "chips");
       it.tags.slice(0, 4).forEach((g) => tags.appendChild(el("span", "chip" + (/^T\d{4}/.test(g) ? " mono" : ""), g)));
       tr.appendChild(td(tags, "col-opt"));
       tr.appendChild(timeCell(it.created_at));
-      const a = el("a", "btn sm", t("open_th"));
+      const a = el("a", "btn sm th-link", t("open_th"));
       a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
       a.appendChild(icon("external", "sm"));
       tr.appendChild(td(a, "actions"));
       return clickRow(tr, () => openIncident(it), it.title);
     });
-    W.data(box, table([t("severity"), th(t("number"), "col-opt"), t("title"), t("status"), th(t("tags"), "col-opt"), t("age"), ""], rows, { height: "68vh" }));
+    W.data(box, table([th(t("severity"), "", 124), th(t("number"), "col-opt", 120), th(t("title")), th(t("status"), "", 120), th(t("tags"), "col-opt", 230), th(t("age"), "", 130), th("", "", 190)], rows, { height: "68vh" }));
   };
   function openIncident(it) {
     const tags = el("div", "chips");
     it.tags.forEach((g) => tags.appendChild(el("span", "chip", g)));
-    const a = el("a", "btn primary", t("open_th"));
+    const a = el("a", "btn primary th-link", t("open_th"));
     a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
     a.appendChild(icon("external", "sm"));
     openDrawer({
@@ -591,7 +599,7 @@
       tr.appendChild(td(st, "col-opt"));
       return tr;
     });
-    W.data(box, table([t("result"), t("workflow"), t("attacker_ip"), t("started"), th(t("duration"), "col-opt"), th(t("steps"), "col-opt")], rows));
+    W.data(box, table([th(t("result"), "", 136), th(t("workflow")), th(t("attacker_ip"), "", 150), th(t("started"), "", 130), th(t("duration"), "col-opt", 90), th(t("steps"), "col-opt", 230)], rows));
   }
   async function blockedTable(box) {
     W.loading(box);
@@ -605,7 +613,7 @@
       tr.appendChild(td(blockedBadge(true), "col-opt"));
       const act = td(null, "actions");
       if (b.can_unblock) {
-        const u = el("button", "btn sm danger");
+        const u = el("button", "btn sm danger fixed-act");
         u.type = "button";
         u.append(icon("unlock", "sm"), el("span", "", t("unblock")));
         u.setAttribute("aria-label", t("unblock") + " " + i.ip);
@@ -615,7 +623,7 @@
       tr.appendChild(act);
       return tr;
     });
-    W.data(box, table([t("ip"), th(t("status"), "col-opt"), ""], rows));
+    W.data(box, table([th(t("ip")), th(t("status"), "col-opt", 136), th("", "", 150)], rows));
   }
   async function unblock(ip, fw, btn) {
     const text = el("p", "muted", tf("unblock_text", { ip, fw, table: "wazuh_blocklist" }));
@@ -767,7 +775,7 @@
     const left = el("div");
     left.append(el("div", "muted", t("attacker_ip")), el("div", "story-ip", s.ip));
     const status = s.blocked == null ? el("span", "badge neutral", "—")
-      : (() => { const b = el("span", "badge " + (s.blocked ? "ok" : "bad"));
+      : (() => { const b = el("span", "badge status-badge " + (s.blocked ? "ok" : "bad"));
         b.append(icon(s.blocked ? "lock" : "unlock"), el("span", "", s.blocked ? tf("st_status_blocked", { fw: s.firewall }) : t("st_status_open")));
         return b; })();
     top.append(left, status);
@@ -802,7 +810,9 @@
       group.forEach((d) => {
         const r = el("div", "tl-row");
         r.appendChild(sevBadge(d.level));
-        r.appendChild(mono(t("rule") + " " + d.rule_id));
+        const rl = mono(t("rule") + " " + d.rule_id);
+        rl.className = "mono tl-rule";
+        r.appendChild(rl);
         r.appendChild(el("span", "grow", d.description || ""));
         r.appendChild(el("b", "tnum", tf("times", { n: nf(d.count) })));
         const when = el("span", "muted tnum", d.count > 1 ? `${hhmm(d.time)}–${hhmm(d.time_last)}` : hhmm(d.time));
@@ -813,7 +823,7 @@
       const mitres = [...new Set(group.flatMap((d) => d.mitre || []))];
       const plainM = mitres.map(meaning).filter(Boolean)[0];
       ol.appendChild(tlItem("detect" + (max >= 12 ? " crit" : ""), "radar", group[0].time, "st_detect",
-        `${nf(total)} ${t("alerts")} · ${group[0].agent || ""}`, plainM ? [plainM] : [], detail));
+        `${nf(total)} ${t("alerts")} · ${group[0].agent || ""}`, plainM ? [el("span", "tl-mean", plainM)] : [], detail));
       group = null;
     };
     s.events.forEach((e) => {
@@ -833,7 +843,7 @@
         ol.appendChild(tlItem("block", "lock", e.time, "st_block", tf("st_block_title", { ip: s.ip, fw: e.firewall }),
           [tf("st_block_meta", { table: e.table })]));
       } else if (e.type === "thehive_alert" || e.type === "thehive_case") {
-        const a = el("a", "btn sm", t("open_th"));
+        const a = el("a", "btn sm th-link", t("open_th"));
         a.href = e.link; a.target = "_blank"; a.rel = "noopener noreferrer";
         a.appendChild(icon("external", "sm"));
         const meta = [sevBadge(thSev(e.severity), { noLevel: true }), el("span", "badge neutral", e.status || "—")];
@@ -870,14 +880,14 @@
       tr.appendChild(td(m.os || "—", "col-opt"));
       const al = el("div", "chips"), c = m.alerts || {};
       ["critical", "high", "medium", "low"].forEach((k) => {
-        if (c[k]) { const b = el("span", "badge sev-" + k); b.title = t(k); b.append(icon(SEV_ICON[k]), el("span", "lvl", nf(c[k]))); al.appendChild(b); }
+        if (c[k]) { const b = el("span", "badge sev-" + k + " count"); b.title = t(k); b.append(icon(SEV_ICON[k]), el("span", "lvl", nf(c[k]))); al.appendChild(b); }
       });
       tr.appendChild(td(al.children.length ? al : el("span", "muted", "—")));
       tr.appendChild(td(posture(m.posture), "col-opt"));
       tr.appendChild(timeCell(m.last_seen));
       return clickRow(tr, () => openMachine(m), m.name);
     });
-    W.data(box, table([t("machine"), t("m_status"), th(t("os"), "col-opt"), t("m_alerts"), th(t("m_posture"), "col-opt"), t("m_seen")], rows));
+    W.data(box, table([th(t("machine")), th(t("m_status"), "", 150), th(t("os"), "col-opt", 210), th(t("m_alerts"), "", 220), th(t("m_posture"), "col-opt", 160), th(t("m_seen"), "", 140)], rows));
   };
   function posture(p) {
     if (!p || p.score == null) return el("span", "muted", "—");
@@ -891,7 +901,7 @@
   function openMachine(m) {
     const chips = el("div", "chips");
     ["critical", "high", "medium", "low"].forEach((k) => {
-      const b = sevBadge(k, { noLevel: true }); b.appendChild(el("span", "lvl", nf((m.alerts || {})[k] || 0))); chips.appendChild(b);
+      const b = sevBadge(k, { noLevel: true, count: true }); b.appendChild(el("span", "lvl", nf((m.alerts || {})[k] || 0))); chips.appendChild(b);
     });
     const p = m.posture || {};
     const pill = el("span", "badge " + (m.status === "active" ? "ok" : "bad"), t("st_" + m.status) || m.status);
@@ -918,7 +928,7 @@
     Object.entries(h.systems).forEach(([name, v]) => {
       const ok = v === "ok" || v === "demo";
       const c = el("div", "h");
-      const badge = el("span", "badge " + (ok ? "ok" : "bad"));
+      const badge = el("span", "badge res " + (ok ? "ok" : "bad"));
       badge.append(icon(ok ? "check-circle" : "alert-triangle"), el("span", "", v === "demo" ? t("h_demo") : ok ? t("h_ok") : t("h_fail")));
       c.append(el("b", "", name), badge);
       if (!ok) c.appendChild(el("span", "muted", errText({ detail: v.replace(/^demo: /, "") })));
