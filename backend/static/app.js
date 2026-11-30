@@ -15,7 +15,7 @@ const T = {
     f_isp:"ISP", f_usage:"Usage type", f_domain:"Domain", f_country:"Country", f_reporters:"Distinct reporters", f_last:"Last reported", f_tor:"Tor exit node", yes:"Yes",
     overview:"Security overview", sevmix:"Severity mix", perhour:"Alerts per hour", queue:"Alert queue",
     alerts:"alerts", ago:"24h ago", now:"now",
-    tagline:"Standing guard for your business.", sub:"One place to watch, understand and respond." },
+    tagline:"Broyat SOC: we watch over your business, day and night.", sub:"Security monitoring and automatic response for Cambodian SMEs." },
   km: { signin:"ចូលប្រើប្រាស់", user:"ឈ្មោះអ្នកប្រើប្រាស់", pass:"ពាក្យសម្ងាត់", go:"ចូល", logout:"ចាកចេញ",
     client:"អតិថិជន", threats:"ការគំរាមកំហែង", posture:"ស្ថានភាពសុវត្ថិភាព", all:"ទាំងអស់", time:"ពេលវេលា",
     level:"កម្រិត", agent:"ភ្នាក់ងារ", desc:"ពិពណ៌នា", who2:"គណនី", refresh:"ផ្ទុកឡើងវិញ",
@@ -32,7 +32,7 @@ const T = {
     f_isp:"អ្នកផ្តល់សេវាអ៊ីនធឺណិត (ISP)", f_usage:"ប្រភេទការប្រើប្រាស់", f_domain:"ដែន", f_country:"ប្រទេស", f_reporters:"អ្នករាយការណ៍ផ្សេងគ្នា", f_last:"រាយការណ៍ចុងក្រោយ", f_tor:"ថ្នាំង Tor", yes:"បាទ/ចាស",
     overview:"ទិដ្ឋភាពសុវត្ថិភាព", sevmix:"សមាសភាគកម្រិតធ្ងន់ធ្ងរ", perhour:"ការជូនដំណឹងក្នុងមួយម៉ោង",
     queue:"បញ្ជីការជូនដំណឹង", alerts:"ការជូនដំណឹង", ago:"២៤ ម៉ោងមុន", now:"ឥឡូវនេះ",
-    tagline:"យាមការពារអាជីវកម្មរបស់អ្នក។", sub:"កន្លែងតែមួយសម្រាប់តាមដាន យល់ និងឆ្លើយតប។" },
+    tagline:"Broyat SOC៖ យើងយាមការពារអាជីវកម្មរបស់អ្នក ទាំងយប់ទាំងថ្ងៃ។", sub:"ការតាមដានសុវត្ថិភាព និងការឆ្លើយតបដោយស្វ័យប្រវត្តិ សម្រាប់សហគ្រាសធុនតូច និងមធ្យមនៅកម្ពុជា។" },
 };
 
 let lang = "en", token = null, timer = null, cat = "threats";

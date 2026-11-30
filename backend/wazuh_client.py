@@ -4,6 +4,8 @@ Every HTTP call goes through _http(). In DEMO_MODE it is answered by mockapi
 with the same raw JSON the real servers return, so everything below runs the
 same code path on fake and real data.
 """
+import ipaddress
+import re
 import time
 
 import requests
@@ -267,8 +269,42 @@ CLIENT_SAFE = (
 )
 
 
+_IP_CANDIDATE = re.compile(r"[0-9A-Fa-f:.]*[.:][0-9A-Fa-f:.]*")
+
+
+def hide_ips(text):
+    """Remove IP addresses from free text (e.g. rule 100100 'SSH brute force from <ip>')."""
+    if not isinstance(text, str):
+        return text
+
+    def repl(m):
+        tok = m.group(0)
+        for core in (tok, tok.rstrip(".:"), tok.strip(".:")):
+            try:
+                ipaddress.ip_address(core)
+            except ValueError:
+                continue
+            return tok.replace(core, "[hidden]", 1)
+        return tok
+
+    return _IP_CANDIDATE.sub(repl, text)
+
+
 def redact_for_client(alert):
-    return {k: alert.get(k) for k in CLIENT_SAFE}
+    out = {k: alert.get(k) for k in CLIENT_SAFE}
+    out["description"] = hide_ips(out.get("description"))
+    out["check_title"] = hide_ips(out.get("check_title"))
+    return out
+
+
+AGENT_CLIENT_SAFE = ("id", "name", "status", "os", "lastKeepAlive", "dateAdd", "group")
+
+
+def redact_agent_for_client(agent):
+    a = {k: agent.get(k) for k in AGENT_CLIENT_SAFE if k in agent}
+    if isinstance(a.get("os"), dict):
+        a["os"] = {k: a["os"].get(k) for k in ("name", "version", "platform") if k in a["os"]}
+    return a
 
 
 def alerts_since(ts, min_level, n=50):

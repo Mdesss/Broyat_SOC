@@ -1,9 +1,9 @@
 [
  {
-  "_id": "~41693680",
+  "_id": "~41540874",
   "_type": "Alert",
   "_createdBy": "shuffle@broyat.local",
-  "_createdAt": 1796032297000,
+  "_createdAt": 1796032298000,
   "tlp": 2,
   "tlpLabel": "AMBER",
   "pap": 2,
@@ -11,13 +11,13 @@
   "customFields": [],
   "type": "wazuh",
   "source": "Shuffle",
-  "sourceRef": "wazuh-0vHH2K_chH",
+  "sourceRef": "wazuh-4aPw60QYJP",
   "externalLink": null,
   "title": "SSH brute force from 172.20.10.3 on ubuntu",
   "description": "Wazuh rule 100100 (level 10) fired on agent 002 (ubuntu).\nAttacker IP: 172.20.10.3\nAction: IP added to pfSense P2 table wazuh_blocklist and states killed.",
   "severity": 2,
   "severityLabel": "MEDIUM",
-  "date": 1796032297000,
+  "date": 1796032298000,
   "tags": [
    "client-b",
    "ssh",
@@ -30,11 +30,11 @@
   "status": "New",
   "stage": "New",
   "extraData": {},
-  "newDate": 1796032297000,
+  "newDate": 1796032298000,
   "timeToDetect": 0
  },
  {
-  "_id": "~41164887",
+  "_id": "~41384663",
   "_type": "Alert",
   "_createdBy": "shuffle@broyat.local",
   "_createdAt": 1796025660000,
@@ -45,7 +45,7 @@
   "customFields": [],
   "type": "wazuh",
   "source": "Shuffle",
-  "sourceRef": "wazuh-pr936ubA4M",
+  "sourceRef": "wazuh-ftUj_BNio8",
   "externalLink": null,
   "title": "Multiple Windows logon failures on clienta-pos",
   "description": "Wazuh rule 60204 fired on agent 003.",
@@ -66,10 +66,10 @@
   "timeToDetect": 0
  },
  {
-  "_id": "~41235163",
+  "_id": "~41351408",
   "_type": "Alert",
   "_createdBy": "shuffle@broyat.local",
-  "_createdAt": 1795974097000,
+  "_createdAt": 1795974101000,
   "tlp": 2,
   "tlpLabel": "AMBER",
   "pap": 2,
@@ -77,13 +77,13 @@
   "customFields": [],
   "type": "wazuh",
   "source": "Shuffle",
-  "sourceRef": "wazuh-ou6iVB8ml5",
+  "sourceRef": "wazuh-dzOsLGGb8W",
   "externalLink": null,
   "title": "SSH brute force from 198.51.100.23 on ubuntu",
   "description": "Wazuh rule 100100 (level 10) fired on agent 002 (ubuntu).\nAttacker IP: 198.51.100.23\nAction: IP added to pfSense P2 table wazuh_blocklist and states killed.",
   "severity": 2,
   "severityLabel": "MEDIUM",
-  "date": 1795974097000,
+  "date": 1795974101000,
   "tags": [
    "client-b",
    "ssh",
@@ -96,7 +96,7 @@
   "status": "Ignored",
   "stage": "Closed",
   "extraData": {},
-  "newDate": 1795974097000,
+  "newDate": 1795974101000,
   "timeToDetect": 0
  }
 ]

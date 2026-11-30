@@ -20,7 +20,7 @@ CLIENT_MIN_LEVEL = 7  # the client role never sees alerts below this level
 init_db()
 auth.secret()  # refuse to start if there is no signing secret
 
-app = FastAPI(title="Yeam Ops API", version="0.4.0")
+app = FastAPI(title="Broyat SOC API", version="1.0.0")
 
 
 @app.exception_handler(requests.HTTPError)
@@ -44,7 +44,7 @@ class NewClient(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "yeam-ops"}
+    return {"status": "ok", "service": "broyat-soc"}
 
 
 @app.post("/login")
@@ -117,8 +117,14 @@ def add_client(body: NewClient):
 
 
 @app.get("/clients/{name}/agents")
-def client_agents(name: str = Depends(auth.client_access)):
-    return wazuh.client_agents(name)
+def client_agents(
+    name: str = Depends(auth.client_access),
+    user: User = Depends(auth.current_user),
+):
+    agents = wazuh.client_agents(name)
+    if user.role == "client":  # no machine IPs for the client role
+        agents = [wazuh.redact_agent_for_client(a) for a in agents]
+    return agents
 
 
 @app.put(
@@ -158,7 +164,7 @@ from fastapi.staticfiles import StaticFiles
 
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; "
-    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+    "connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'none'"
 )
 
@@ -343,6 +349,7 @@ def lookup_status(
 @app.post("/respond/callback")
 def respond_callback(
     body: Callback,
+    # Header name kept from Yeam Ops on purpose: the existing Shuffle lookup workflow sends it.
     x_yeam_secret: str = Header(default=""),
     db: Session = Depends(get_db),
 ):
@@ -419,3 +426,271 @@ import audit
 
 audit.ensure()
 app.include_router(admin.router)
+
+
+# ================================================================ Broyat SOC
+import pfsense_client
+import thehive_client
+from timeutil import parse_ts
+
+STAFF = ("admin", "analyst")
+_unblock_calls = defaultdict(deque)
+
+
+def staff_only(user: User = Depends(auth.current_user)):
+    """Admin or analyst. The client role (SME owner) never sees IPs or SOAR internals."""
+    if user.role not in STAFF:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    return user
+
+
+def _can_see(user, client):
+    return user.role == "admin" or client in auth.allowed_clients(user)
+
+
+def _agent_ids(name):
+    return [a["id"] for a in wazuh.client_agents(name) if a.get("id")]
+
+
+@app.get("/config")
+def config():
+    # Only the demo flag: the UI shows a "DEMO DATA" badge. Nothing else is exposed.
+    return {"demo": settings.DEMO_MODE}
+
+
+@app.get("/health/upstreams", dependencies=[Depends(auth.admin_only)])
+def health_upstreams():
+    results = {}
+    for ping in (wazuh.ping, thehive_client.ping, shuffle_client.ping, pfsense_client.ping):
+        results.update(ping())
+    if settings.DEMO_MODE:
+        results = {k: ("demo" if v == "ok" else "demo: " + v) for k, v in results.items()}
+    return {"demo": settings.DEMO_MODE, "systems": results}
+
+
+# Order matters: client_access (404 for a wrong client) runs before staff_only (403).
+@app.get("/clients/{name}/top-attackers")
+def top_attackers(
+    name: str = Depends(auth.client_access),
+    _: User = Depends(staff_only),
+    hours: int = Query(24, ge=1, le=168),
+):
+    return wazuh.top_attackers(_agent_ids(name), hours)
+
+
+@app.get("/clients/{name}/mitre")
+def client_mitre(
+    name: str = Depends(auth.client_access),
+    hours: int = Query(24, ge=1, le=168),
+):
+    return wazuh.top_mitre(_agent_ids(name), hours)
+
+
+@app.get("/clients/{name}/incidents")
+def client_incidents(
+    name: str = Depends(auth.client_access),
+    _: User = Depends(staff_only),
+    type: str = Query("alert", pattern=r"^(alert|case)$"),
+    page: int = Query(0, ge=0, le=100),
+    size: int = Query(25, ge=1, le=100),
+):
+    return {"type": type, "page": page, "size": size,
+            "items": thehive_client.list_items(name, type, page, size)}
+
+
+@app.get("/clients/{name}/incidents/summary")
+def client_incidents_summary(name: str = Depends(auth.client_access)):
+    # Counts only: safe for the client role.
+    return thehive_client.counts(name)
+
+
+@app.get("/soar/executions")
+def soar_executions(
+    limit: int = Query(20, ge=1, le=50),
+    user: User = Depends(staff_only),
+):
+    if not _can_see(user, settings.SHUFFLE_CLIENT):
+        return []
+    return [{**e, "client": settings.SHUFFLE_CLIENT} for e in shuffle_client.recent_executions(limit)]
+
+
+def _firewall_for(name):
+    return name == settings.PFSENSE_CLIENT
+
+
+@app.get("/clients/{name}/blocked")
+def client_blocked(
+    name: str = Depends(auth.client_access),
+    user: User = Depends(auth.current_user),
+):
+    if not _firewall_for(name):
+        return {"client": name, "firewall": None, "configured": False, "count": 0,
+                "items": [], "can_unblock": False}
+    ips = pfsense_client.blocked_ips()
+    staff = user.role in STAFF
+    return {
+        "client": name, "firewall": settings.PFSENSE_NAME, "configured": True,
+        "count": len(ips),
+        "items": [{"ip": ip} for ip in ips] if staff else [],  # client role: count only, no IPs
+        "can_unblock": user.role == "admin",
+    }
+
+
+@app.delete("/clients/{name}/blocked/{ip}")
+def client_unblock(
+    ip: str = Path(..., max_length=45),
+    name: str = Depends(auth.client_access),
+    user: User = Depends(auth.admin_only),
+    db: Session = Depends(get_db),
+):
+    _throttle_key(_unblock_calls, user.username, limit=5, window=60)
+    if not _firewall_for(name):
+        raise HTTPException(status_code=404, detail="No firewall for this client")
+    try:
+        clean = pfsense_client.clean_ip(ip)
+    except pfsense_client.InvalidIP:
+        raise HTTPException(status_code=422, detail="Invalid IP address")
+    if clean not in pfsense_client.blocked_ips():
+        raise HTTPException(status_code=404, detail="That IP is not in the blocklist")
+    try:
+        pfsense_client.unblock(clean)
+    except UpstreamError as e:
+        audit.record(db, user.username, "firewall.unblock_failed", clean,
+                     f"client={name} firewall={settings.PFSENSE_NAME}")
+        raise e
+    audit.record(db, user.username, "firewall.unblock", clean,
+                 f"client={name} firewall={settings.PFSENSE_NAME} table={pfsense_client.TABLE}")
+    log.info("unblock user=%s client=%s ip=%s", user.username, name, clean)
+    return {"unblocked": clean, "client": name, "firewall": settings.PFSENSE_NAME}
+
+
+def _throttle_key(store, key, limit, window):
+    now = time.time()
+    q = store[key]
+    while q and now - q[0] > window:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests, slow down")
+    q.append(now)
+
+
+# ---- Attack story: one timeline for an attacker IP ----
+def _collapse(alerts, gap=1800):
+    """Alerts of the same rule on the same machine become one detection event with a count.
+    A new event starts after a quiet gap of 30 minutes."""
+    events, open_ = [], {}
+    for a in alerts:
+        key = (a.get("rule_id"), a.get("agent"))
+        t = parse_ts(a.get("time"))
+        ev = open_.get(key)
+        last = parse_ts(ev["time_last"]) if ev else None
+        if ev and t and last and (t - last).total_seconds() <= gap:
+            ev["count"] += 1
+            ev["time_last"] = a.get("time")
+            continue
+        ev = {
+            "type": "detection", "time": a.get("time"), "time_last": a.get("time"), "count": 1,
+            "rule_id": a.get("rule_id"), "level": a.get("level"), "description": a.get("description"),
+            "mitre": a.get("mitre") or [], "mitre_names": a.get("mitre_names") or [],
+            "agent": a.get("agent"), "kind": a.get("kind"),
+        }
+        open_[key] = ev
+        events.append(ev)
+    return events
+
+
+def _step_time(run, word):
+    """End time of the first successful workflow step whose label/app mentions word."""
+    for st in run.get("steps") or []:
+        if word in f"{st.get('label')} {st.get('app')}".lower() and st.get("status") == "SUCCESS":
+            return st.get("ended_at")
+    return None
+
+
+def _sort_key(e):
+    d = parse_ts(e.get("time"))
+    return (d is None, d.timestamp() if d else 0)
+
+
+@app.get("/story/{ip}")
+def attack_story(
+    ip: str = Path(..., max_length=45),
+    hours: int = Query(72, ge=1, le=168),
+    user: User = Depends(staff_only),
+):
+    try:
+        ip = pfsense_client.clean_ip(ip)
+    except pfsense_client.InvalidIP:
+        raise HTTPException(status_code=422, detail="Invalid IP address")
+    errors, events = {}, []
+    admin = user.role == "admin"
+    clients = set(settings.THEHIVE_CLIENT_TAGS) if admin else set(auth.allowed_clients(user))
+
+    alerts = []
+    try:
+        if admin:
+            clients |= {c["name"] for c in wazuh.list_clients() if c.get("name") != "default"}
+            ids = None
+        else:
+            ids = sorted({i for c in clients for i in _agent_ids(c)})
+        alerts = wazuh.alerts_for_ip(ip, ids, hours)
+        events += _collapse(alerts)
+    except UpstreamError as e:
+        errors[e.system] = e.detail
+
+    runs = []
+    if _can_see(user, settings.SHUFFLE_CLIENT):
+        try:
+            runs = [r for r in shuffle_client.recent_executions(50) if r["ip"] == ip]
+            for r in runs:
+                events.append({"type": "automation", "time": r["started_at"], "time_end": r["ended_at"],
+                               "result": r["result"], "workflow": r["workflow"], "steps": r["steps"],
+                               "execution_id": r["id"]})
+                if r["result"] == "success":
+                    tg = _step_time(r, "telegram")
+                    events.append({"type": "notify", "time": tg or r["ended_at"], "channel": "Telegram",
+                                   "via": "SOAR workflow", "confirmed": r["notified"]})
+        except UpstreamError as e:
+            errors[e.system] = e.detail
+
+    blocked = None
+    if _can_see(user, settings.PFSENSE_CLIENT):
+        try:
+            blocked = ip in pfsense_client.blocked_ips()
+            if blocked:
+                ok = sorted((r for r in runs if r["result"] == "success"), key=lambda r: r["started_at"] or "")
+                t_block = (_step_time(ok[0], "pfsense") or ok[0]["ended_at"]) if ok else None
+                events.append({"type": "block", "time": t_block,
+                               "time_inferred": True, "firewall": settings.PFSENSE_NAME,
+                               "table": pfsense_client.TABLE, "blocked_now": True})
+        except UpstreamError as e:
+            errors[e.system] = e.detail
+
+    seen = set()
+    for c in sorted(clients):
+        try:
+            for it in thehive_client.items_for_ip(c, ip, hours):
+                if it["id"] in seen:
+                    continue
+                seen.add(it["id"])
+                events.append({**it, "type": "thehive_" + it["type"], "kind": it["type"],
+                               "time": it["created_at"]})
+        except UpstreamError as e:
+            errors[e.system] = e.detail
+            break
+
+    events.sort(key=_sort_key)
+    levels = [a.get("level") or 0 for a in alerts]
+    return {
+        "ip": ip, "hours": hours, "blocked": blocked, "firewall": settings.PFSENSE_NAME,
+        "summary": {
+            "detections": len(alerts),
+            "max_level": max(levels) if levels else None,
+            "first_seen": alerts[0].get("time") if alerts else None,
+            "last_seen": alerts[-1].get("time") if alerts else None,
+            "agents": sorted({a.get("agent") for a in alerts if a.get("agent")}),
+            "mitre": sorted({m for a in alerts for m in (a.get("mitre") or [])}),
+        },
+        "events": events,
+        "errors": errors,
+    }

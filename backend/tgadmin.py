@@ -44,7 +44,7 @@ def list_links(a):
 
 if __name__ == "__main__":
     init_db()
-    p = argparse.ArgumentParser(description="Yeam Telegram linking")
+    p = argparse.ArgumentParser(description="Broyat SOC Telegram linking")
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("code")
     c.add_argument("username")

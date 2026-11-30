@@ -1,17 +1,17 @@
 import datetime as dt
 import hashlib
-import os
 import sys
 import time
 from collections import defaultdict, deque
 
 import requests
 
+import settings
 import wazuh_client as wazuh
 from db import KV, LinkCode, SessionLocal, TelegramLink, User, init_db
 
-TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-MIN_LEVEL = int(os.environ.get("NOTIFY_MIN_LEVEL", "10"))
+TOKEN = settings.TELEGRAM_BOT_TOKEN
+MIN_LEVEL = settings.NOTIFY_MIN_LEVEL
 POLL_SECONDS = 20
 DIGEST_AFTER = 5      # more alerts than this in one check -> a single summary message
 MAX_PER_MINUTE = 10   # hard cap per chat
@@ -22,6 +22,9 @@ sent = defaultdict(deque)       # chat_id -> times of messages sent
 
 
 def tg(method, **params):
+    """The only place that talks to Telegram (the notifier's _http). Does nothing in demo mode."""
+    if settings.DEMO_MODE:
+        return None
     try:
         r = requests.post(f"{API}/{method}", json=params, timeout=15)
         data = r.json()
@@ -66,7 +69,7 @@ def handle_message(db, msg):
         return
     parts = text.split()
     if len(parts) != 2:
-        tg("sendMessage", chat_id=chat_id, text="Send /start followed by your Yeam link code.")
+        tg("sendMessage", chat_id=chat_id, text="Send /start followed by your Broyat SOC link code.")
         return
 
     now = time.time()
@@ -91,18 +94,19 @@ def handle_message(db, msg):
     db.delete(row)
     db.commit()
     tg("sendMessage", chat_id=chat_id,
-       text=f"Linked to Yeam account '{user.username}'. You will get level {MIN_LEVEL}+ alerts "
+       text=f"Linked to Broyat SOC account '{user.username}'. You will get level {MIN_LEVEL}+ alerts "
             f"for your clients. Send /stop to unlink.")
 
 
 def recipients(db, groups):
-    out = set()
+    """chat_id -> True if the user is staff (admin/analyst). Client users get no IPs."""
+    out = {}
     for link in db.query(TelegramLink).all():
         u = db.get(User, link.user_id)
         if u is None or not u.active:
             continue
         if u.role == "admin" or groups & {c.client_name for c in u.clients}:
-            out.add(link.chat_id)
+            out[link.chat_id] = u.role != "client"
     return out
 
 
@@ -117,19 +121,22 @@ def allowed(chat_id):
     return True
 
 
-def fmt(alert, groups, n=1):
+def fmt(alert, groups, n=1, staff=True):
     icon = "🔴" if alert["level"] >= 12 else "🟠"
     client = ", ".join(sorted(groups)) or "unassigned"
-    desc = (alert["description"] or "")[:200] + (f" (×{n})" if n > 1 else "")
-    return f"{icon} Yeam alert\nClient: {client}\nLevel {alert['level']} · {alert['agent']}\n{desc}"
+    desc = alert["description"] or ""
+    if not staff:
+        desc = wazuh.hide_ips(desc)
+    desc = desc[:200] + (f" (×{n})" if n > 1 else "")
+    return f"{icon} Broyat SOC alert\nClient: {client}\nLevel {alert['level']} · {alert['agent']}\n{desc}"
 
 
-def send(chat_id, items):
+def send(chat_id, items, staff=True):
     if len(items) > DIGEST_AFTER:
         worst = max(a["level"] for a, _ in items)
         if allowed(chat_id):
             tg("sendMessage", chat_id=chat_id,
-               text=f"🔴 Yeam: {len(items)} alerts at level {MIN_LEVEL}+ (highest: {worst}). "
+               text=f"🔴 Broyat SOC: {len(items)} alerts at level {MIN_LEVEL}+ (highest: {worst}). "
                     f"Open the dashboard for details.")
         return
     grouped = {}
@@ -141,7 +148,7 @@ def send(chat_id, items):
             grouped[key] = [alert, groups, 1]
     for alert, groups, n in grouped.values():
         if allowed(chat_id):
-            tg("sendMessage", chat_id=chat_id, text=fmt(alert, groups, n))
+            tg("sendMessage", chat_id=chat_id, text=fmt(alert, groups, n, staff))
 
 
 def now_ts():
@@ -171,13 +178,14 @@ def cycle(db):
     kv_set(db, "alert_ts", alerts[-1]["ts"])
 
     groups_by_agent = wazuh.approved_groups()
-    per_chat = defaultdict(list)
+    per_chat, is_staff = defaultdict(list), {}
     for a in alerts:
         groups = groups_by_agent.get(a["agent_id"], set())
-        for chat_id in recipients(db, groups):
+        for chat_id, staff in recipients(db, groups).items():
             per_chat[chat_id].append((a, groups))
+            is_staff[chat_id] = staff
     for chat_id, items in per_chat.items():
-        send(chat_id, items)
+        send(chat_id, items, is_staff.get(chat_id, False))
 
 
 def send_test(username):
@@ -187,7 +195,7 @@ def send_test(username):
         link = db.get(TelegramLink, u.id) if u else None
         if not link:
             sys.exit("That user has no linked Telegram chat")
-        tg("sendMessage", chat_id=link.chat_id, text="✅ Yeam test message. Alerts will arrive here.")
+        tg("sendMessage", chat_id=link.chat_id, text="✅ Broyat SOC test message. Alerts will arrive here.")
         print("sent")
 
 

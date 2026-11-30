@@ -188,7 +188,7 @@ def web_scan(start, ip, n):
 # ---------------------------------------------------------------- the stories
 # Story 1: SSH brute force from Kali, ~2h10m ago
 S1 = 2 * 3600 + 10 * 60
-t_s1 = ssh_attack(S1, KALI, 64)
+t_s1 = ssh_attack(S1, KALI, 58)  # burst ends just before rule 100100 fires
 
 # Story 2: web attack, ~5h30m ago
 S2 = 5 * 3600 + 30 * 60
@@ -493,8 +493,14 @@ def th_case(t, number, title, desc, tags, sev, status, stage, end=None):
     return c
 
 
-t1 = t_s1 + dt.timedelta(seconds=7)
-t3 = t_s3 + dt.timedelta(seconds=7)
+def step_done(ex, word):
+    """Time the workflow step mentioning word finished: TheHive items are created at that moment."""
+    r = next(r for r in ex["results"] if word in r["action"]["label"].lower())
+    return dt.datetime.fromtimestamp(r["completed_at"], dt.timezone.utc)
+
+
+t1 = step_done(ex1, "thehive")
+t3 = step_done(ex3, "thehive")
 alerts_th = [
     th_alert(t1, KALI, f"SSH brute force from {KALI} on ubuntu",
              f"Wazuh rule 100100 (level 10) fired on agent 002 (ubuntu).\nAttacker IP: {KALI}\n"
@@ -507,7 +513,7 @@ alerts_th = [
     th_alert(at(4 * 3600 - 60), "198.51.100.99", "Multiple Windows logon failures on clienta-pos",
              "Wazuh rule 60204 fired on agent 003.", ["client-a", "windows", "T1110"]),
 ]
-t2 = t_s2 + dt.timedelta(seconds=8)
+t2 = step_done(ex2, "thehive")
 cases_th = [
     th_case(t2, 12, f"Web attack on ubuntu (DVWA) from {WEB_ATTACKER}",
             f"Gobuster directory brute force (rule 100210) followed by multiple SQL injection attempts "

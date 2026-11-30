@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 
 import settings
+from timeutil import parse_ts
 
 MOCK_DIR = Path(__file__).parent / "mock"
 MOCK_BASE = dt.datetime(2026, 11, 30, 12, 0, 0, tzinfo=dt.timezone.utc)
@@ -64,21 +65,6 @@ _SYSLOG = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([ \d
 _APACHE = re.compile(r"\[(\d{2})/(\w{3})/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{4})\]")
 _MS_KEYS = {"_createdAt", "_updatedAt", "date", "startDate", "endDate", "newDate", "inProgressDate", "closedDate"}
 _S_KEYS = {"started_at", "completed_at"}
-
-
-def parse_ts(s):
-    """ISO-8601 (also Wazuh's '+0000' form) -> aware datetime, or None."""
-    if not isinstance(s, str):
-        return None
-    v = s.strip().replace(" ", "T", 1)
-    v = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", v)
-    if v.endswith("Z"):
-        v = v[:-1] + "+00:00"
-    try:
-        d = dt.datetime.fromisoformat(v)
-    except ValueError:
-        return None
-    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
 
 
 def _shift_iso(m, delta):
