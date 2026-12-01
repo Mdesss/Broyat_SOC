@@ -73,7 +73,7 @@
   <div class="main">
     <header class="topbar">
       <button id="menu-btn" type="button" class="btn ghost icon" data-i-aria="menu" aria-controls="sidebar" aria-expanded="false"><svg class="i" data-icon="menu"></svg></button>
-      <label class="client-pick"><span class="lbl muted" data-i="client"></span><select id="client" class="input"></select></label>
+      <label class="client-pick"><span class="lbl muted" data-i="client"></span><select id="client" class="input"></select><span id="client-name" class="client-name"></span></label>
       <span class="spacer"></span>
       <span id="demo-badge" class="badge demo hide" data-i-title="demo_hint"><svg class="i" data-icon="flask"></svg><span data-i="demo"></span></span>
       <span id="updated" class="updated" aria-live="polite"><svg class="i sm" data-icon="clock"></svg><span class="lbl" data-i="updated"></span><span id="updated-at" class="tnum">—</span></span>
@@ -93,13 +93,13 @@
 
       <!-- ===================================== Overview -->
       <section id="page-overview" class="page" aria-labelledby="h-overview">
-        <div class="page-head"><div><h1 id="h-overview" data-i="overview"></h1><p id="ov-sub"></p></div></div>
-        <div class="grid g-kpi">
-          <div class="card kpi" id="k-alerts"></div>
-          <div class="card kpi" id="k-cases"></div>
-          <div class="card kpi" id="k-blocked"></div>
-          <div class="card kpi" id="k-machines"></div>
-        </div>
+        <div class="page-head"><div><h1 id="h-overview" data-i="overview"></h1><p id="ov-sub"></p></div>
+          <div class="actions"><a id="ov-machines" class="machines-link" href="#machines"></a></div></div>
+        <section id="pipeline" class="pipeline" aria-labelledby="pipe-title">
+          <h2 id="pipe-title" class="sr-only" data-i="pipe_title"></h2>
+          <div class="pipe-status" id="pipe-status" role="status"></div>
+          <ol class="pipe" id="pipe"></ol>
+        </section>
         <div class="grid g-2-1">
           <div class="card"><div class="card-head"><h2 data-i="perhour"></h2><span class="sub" data-i="last24"></span></div><div class="card-body" id="w-hourly"></div></div>
           <div class="card"><div class="card-head"><h2 data-i="sevmix"></h2><span class="sub" data-i="last24"></span></div><div class="card-body" id="w-sev"></div></div>
@@ -107,7 +107,7 @@
         <div class="grid g-1-1">
           <div class="card staff-only"><div class="card-head"><h2 data-i="top_attackers"></h2><span class="sub" data-i="click_story"></span></div><div class="card-body flush" id="w-attackers"></div></div>
           <div class="card client-only"><div class="card-head"><h2 data-i="what_happened"></h2><span class="sub" data-i="last24"></span></div><div class="card-body flush" id="w-plain"></div></div>
-          <div class="card"><div class="card-head"><h2 data-i="top_mitre"></h2><span class="sub" data-i="mitre_sub"></span></div><div class="card-body flush" id="w-mitre"></div></div>
+          <div class="card"><div class="card-head"><h2 id="mitre-title" data-i="top_mitre"></h2><span class="sub" id="mitre-sub" data-i="mitre_sub"></span></div><div class="card-body flush" id="w-mitre"></div></div>
         </div>
         <div class="grid g-1-1 staff-only">
           <div class="card"><div class="card-head"><h2 data-i="latest_high"></h2><a href="#alerts" class="sub" data-i="see_all"></a></div><div class="card-body flush" id="w-latest"></div></div>

@@ -6,6 +6,16 @@
 
 const T = {
   en: {
+    pipe_title: "Response pipeline, last 24 hours",
+    st_detected_l: "Detected", st_escalated_l: "Escalated", st_blocked_l: "Auto-blocked", st_case_l: "Case opened", st_notified_l: "Client notified",
+    st_detected_c: "Wazuh alerts", st_detected_cc: "security warnings", st_escalated_c: "high or critical · {n} critical",
+    st_blocked_c: "IPs blocked on {fw}", st_case_c: "TheHive items · {n} open", st_notified_c: "Telegram, via SOAR", st_notified_cc: "Telegram alerts, via SOAR", st_on: "On",
+    safe_quiet: "All quiet: no serious attacks in the last 24 hours.",
+    safe_handled: "Attacks were handled: {b} attacker IP(s) blocked automatically, {o} case(s) still open.",
+    safe_watch: "{e} serious alert(s) and nothing blocked yet. The SOC team is looking at them.",
+    top_mitre_c: "Types of attack", mitre_sub_c: "What attackers tried, in plain words",
+    sev_plain_critical: "Act now", sev_plain_high: "Review soon", sev_plain_medium: "Worth a look", sev_plain_low: "For information",
+    rel_now: "just now", rel_min: "{n} min ago", rel_hour: "{n} h ago", rel_day: "{n} d ago",
     tagline: "We watch over your business, day and night.",
     sub: "Security monitoring and automatic response for Cambodian SMEs.",
     lp1: "24/7 monitoring of your servers and computers",
@@ -105,6 +115,16 @@ const T = {
     plain_count: "{n} warnings", plain_count_1: "1 warning", plain_blocked: "We blocked {n} attacker(s) automatically. You don't need to do anything.",
   },
   km: {
+    pipe_title: "លំហូរការឆ្លើយតប ២៤ ម៉ោងចុងក្រោយ",
+    st_detected_l: "បានរកឃើញ", st_escalated_l: "បានលើកកម្រិត", st_blocked_l: "រារាំងស្វ័យប្រវត្តិ", st_case_l: "បានបើកករណី", st_notified_l: "បានជូនដំណឹងអតិថិជន",
+    st_detected_c: "ការជូនដំណឹង Wazuh", st_detected_cc: "ការព្រមានសុវត្ថិភាព", st_escalated_c: "ខ្ពស់ ឬធ្ងន់ធ្ងរ · {n} ធ្ងន់ធ្ងរខ្លាំង",
+    st_blocked_c: "IP ដែលបានរារាំងនៅលើ {fw}", st_case_c: "ធាតុ TheHive · {n} កំពុងបើក", st_notified_c: "Telegram តាម SOAR", st_notified_cc: "ការជូនដំណឹង Telegram តាម SOAR", st_on: "បើក",
+    safe_quiet: "ស្ងប់ស្ងាត់៖ គ្មានការវាយប្រហារធ្ងន់ធ្ងរក្នុង ២៤ ម៉ោងចុងក្រោយ។",
+    safe_handled: "ការវាយប្រហារត្រូវបានដោះស្រាយ៖ IP អ្នកវាយប្រហារ {b} ត្រូវបានរារាំងដោយស្វ័យប្រវត្តិ ករណី {o} នៅបើក។",
+    safe_watch: "ការជូនដំណឹងធ្ងន់ធ្ងរ {e} ហើយមិនទាន់រារាំងអ្វីទេ។ ក្រុម SOC កំពុងពិនិត្យ។",
+    top_mitre_c: "ប្រភេទការវាយប្រហារ", mitre_sub_c: "អ្វីដែលអ្នកវាយប្រហារបានសាកល្បង ជាពាក្យសាមញ្ញ",
+    sev_plain_critical: "ធ្វើសកម្មភាពឥឡូវនេះ", sev_plain_high: "ពិនិត្យឆាប់ៗ", sev_plain_medium: "គួរមើល", sev_plain_low: "សម្រាប់ជាព័ត៌មាន",
+    rel_now: "ឥឡូវនេះ", rel_min: "{n} នាទីមុន", rel_hour: "{n} ម៉ោងមុន", rel_day: "{n} ថ្ងៃមុន",
     tagline: "យើងយាមការពារអាជីវកម្មរបស់អ្នក ទាំងយប់ទាំងថ្ងៃ។",
     sub: "ការតាមដានសុវត្ថិភាព និងការឆ្លើយតបដោយស្វ័យប្រវត្តិ សម្រាប់សហគ្រាសធុនតូច និងមធ្យមនៅកម្ពុជា។",
     lp1: "តាមដានម៉ាស៊ីនមេ និងកុំព្យូទ័ររបស់អ្នក ២៤ ម៉ោង ៧ ថ្ងៃ",
@@ -201,7 +221,7 @@ const T = {
     plain_account_changed: "គណនីអ្នកប្រើប្រាស់មួយត្រូវបានផ្លាស់ប្តូរនៅលើ {agent}។",
     plain_posture: "ការកំណត់សុវត្ថិភាពមួយត្រូវការកែនៅលើ {agent}។",
     plain_other: "{desc}",
-    plain_count: "ការព្រមាន {n}", plain_blocked: "យើងបានរារាំងអ្នកវាយប្រហារ {n} ដោយស្វ័យប្រវត្តិ។ អ្នកមិនចាំបាច់ធ្វើអ្វីទេ។",
+    plain_count: "ការព្រមាន {n}", plain_count_1: "ការព្រមាន 1", plain_blocked: "យើងបានរារាំងអ្នកវាយប្រហារ {n} ដោយស្វ័យប្រវត្តិ។ អ្នកមិនចាំបាច់ធ្វើអ្វីទេ។",
   },
 };
 
@@ -332,7 +352,7 @@ function parseTs(s) {
   const d = new Date(String(s).replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
   return isNaN(d) ? null : d;
 }
-const locale = () => (lang === "km" ? "km-KH" : "en-GB");
+const locale = () => "en-GB";  // same digits and date order in EN and KM (same box widths)
 function fixTime(s) {
   const d = parseTs(s);
   return d ? d.toLocaleString(locale(), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }) : "";
@@ -344,13 +364,11 @@ function hhmm(s) {
 function relTime(s) {
   const d = parseTs(s);
   if (!d) return "";
-  const sec = Math.round((d.getTime() - Date.now()) / 1000);
-  const abs = Math.abs(sec);
-  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
-  if (abs < 60) return rtf.format(sec, "second");
-  if (abs < 3600) return rtf.format(Math.round(sec / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(sec / 3600), "hour");
-  return rtf.format(Math.round(sec / 86400), "day");
+  const sec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
+  if (sec < 60) return t("rel_now");
+  if (sec < 3600) return tf("rel_min", { n: Math.round(sec / 60) });
+  if (sec < 86400) return tf("rel_hour", { n: Math.round(sec / 3600) });
+  return tf("rel_day", { n: Math.round(sec / 86400) });
 }
 function duration(a, b) {
   const x = parseTs(a), y = parseTs(b);
@@ -653,6 +671,9 @@ async function start() {
     o.value = c.name;
     sel.appendChild(o);
   });
+  const single = sel.options.length === 1;
+  document.querySelector(".client-pick").classList.toggle("single", single);
+  $("client-name").textContent = single ? sel.options[0].textContent : "";
   if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
   else {  // first visit: the client with the most machines
     const best = clients.filter((c) => c.name !== "default").sort((a, b) => (b.agents || 0) - (a.agents || 0))[0];

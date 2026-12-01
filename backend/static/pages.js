@@ -11,7 +11,8 @@
 
   function td(content, cls) {
     const c = el("td", cls || "");
-    if (content instanceof Node) c.appendChild(content); else if (content != null) c.textContent = content;
+    if (content instanceof Node) c.appendChild(content);
+    else if (content != null) { c.textContent = content; c.title = content; }
     return c;
   }
   // Header with a fixed width: with table-layout:fixed the columns never depend on text length.
@@ -64,33 +65,9 @@
     b.append(icon(yes ? "lock" : "unlock"), el("span", "", t(yes ? "blocked" : "not_blocked")));
     return b;
   }
-  function kpi(box, o) {
-    const label = el("div", "kpi-label");
-    label.append(icon(o.icon), el("span", "", o.label));
-    const v = el("div", "kpi-value tnum");
-    v.textContent = o.value;
-    if (o.small) v.appendChild(el("small", "", o.small));
-    const ctx = el("div", "kpi-context");
-    (o.ctx || []).forEach((n) => ctx.appendChild(typeof n === "string" ? el("span", "", n) : n));
-    box.classList.toggle("alarm", !!o.alarm);
-    W.data(box, label, v, ctx);
-  }
-  function kpiLoading(box, labelKey, ic) {
-    if (box.dataset.loaded) return;
-    const label = el("div", "kpi-label");
-    label.append(icon(ic), el("span", "", t(labelKey)));
-    const s = el("div", "skel kpi-skel"); s.appendChild(el("i"));
-    box.replaceChildren(label, s);
-  }
-  function kpiError(box, labelKey, ic, err) {
-    if (err && err.message === "expired") return;
-    const label = el("div", "kpi-label");
-    label.append(icon(ic), el("span", "", t(labelKey)));
-    const s = el("div", "state error inline");
-    s.append(icon("alert-triangle"), el("span", "", errText(err)));
-    box.replaceChildren(label, s);
-    delete box.dataset.loaded;
-  }
+
+
+
 
   // ================================================================ OVERVIEW
   LOADERS.overview = () => {
@@ -98,7 +75,10 @@
     const staff = isStaff();
     const sel = $("client").selectedOptions[0];
     $("ov-sub").textContent = (sel ? sel.textContent : "") + " · " + t("last24");
-    kpis(staff);
+    $("mitre-title").textContent = t(staff ? "top_mitre" : "top_mitre_c");
+    $("mitre-sub").textContent = t(staff ? "mitre_sub" : "mitre_sub_c");
+    pipeline(staff);
+    machinesLink();
     hourly($("w-hourly"));
     sevMix($("w-sev"));
     mitre($("w-mitre"), staff);
@@ -106,42 +86,94 @@
     else plain($("w-plain"));
   };
 
-  async function kpis(staff) {
-    const kA = $("k-alerts"), kC = $("k-cases"), kB = $("k-blocked"), kM = $("k-machines");
-    const lA = staff ? "k_alerts" : "k_threats_c", lC = staff ? "k_cases" : "k_cases_c", lB = staff ? "k_blocked" : "k_blocked_c";
-    kpiLoading(kA, lA, "bell"); kpiLoading(kC, lC, "briefcase"); kpiLoading(kB, lB, "shield-check"); kpiLoading(kM, "k_machines", "monitor");
-
-    get(C() + "/summary?hours=24").then((s) => {
-      const total = staff ? s.critical + s.high + s.medium + s.low : s.critical + s.high + s.medium;
-      const ctx = [];
-      ["critical", "high", "medium"].forEach((k) => {
-        if (s[k]) { const b = sevBadge(k, { noLevel: true, count: true }); b.appendChild(el("span", "lvl", nf(s[k]))); ctx.push(b); }
-      });
-      if (!ctx.length) ctx.push(t("none_high"));
-      kpi(kA, { icon: "bell", label: t(lA), value: nf(total), ctx, alarm: s.critical > 0 });
-    }).catch((e) => kpiError(kA, lA, "bell", e));
-
-    get(C() + "/incidents/summary").then((s) => {
-      kpi(kC, { icon: "briefcase", label: t(lC), value: nf(s.cases_open),
-        ctx: [staff ? tf("k_cases_ctx", { n: s.alerts_24h }) : t("k_cases_ctx_c")] });
-    }).catch((e) => kpiError(kC, lC, "briefcase", e));
-
-    get(C() + "/blocked").then((b) => {
-      kpi(kB, { icon: "shield-check", label: t(lB), value: b.configured ? nf(b.count) : "—",
-        ctx: [b.configured ? (staff ? tf("k_blocked_ctx", { fw: b.firewall }) : t("k_blocked_ctx_c")) : t("k_blocked_none")] });
-    }).catch((e) => kpiError(kB, lB, "shield-check", e));
-
-    get(C() + "/status").then((list) => {
-      const up = list.filter((a) => a.status === "active").length;
-      const down = list.length - up;
-      const ctx = [];
-      if (down) {
-        const b = el("span", "badge res warn");
-        b.append(icon("alert-triangle"), el("span", "", tf("k_machines_ctx", { n: down })));
-        ctx.push(b);
-      } else ctx.push(list.length ? t("k_machines_ok") : t("none_machines"));
-      kpi(kM, { icon: "monitor", label: t("k_machines"), value: nf(up), small: " / " + nf(list.length), ctx });
-    }).catch((e) => kpiError(kM, "k_machines", "monitor", e));
+  // ---- the response pipeline band: Detected -> Escalated -> Auto-blocked -> Case opened -> Client notified
+  const STAGES = [
+    { k: "detected", ic: "radar", href: "#alerts" },
+    { k: "escalated", ic: "alert-triangle", href: "#alerts" },
+    { k: "blocked", ic: "workflow", href: "#response", soar: true },
+    { k: "case", ic: "briefcase", href: "#incidents" },
+    { k: "notified", ic: "send", href: "#response" },
+  ];
+  function stageEl(st, staff) {
+    const li = el("li", "stage" + (st.soar ? " soar" : ""));
+    li.dataset.k = st.k;
+    const inner = el(staff || st.k === "detected" || st.k === "escalated" ? "a" : "div", "stage-in");
+    if (inner.tagName === "A") inner.href = st.href;
+    const top = el("div", "stage-top");
+    const ico = el("span", "stage-ico"); ico.appendChild(icon(st.ic));
+    top.append(ico, el("span", "stage-label", t("st_" + st.k + "_l")));
+    if (st.soar) top.appendChild(el("span", "badge soar stage-tag", "SOAR"));
+    const n = el("div", "stage-n tnum"); n.appendChild(el("span", "skel-n"));
+    inner.append(top, n, el("div", "stage-ctx", "\u00a0"));
+    li.appendChild(inner);
+    return li;
+  }
+  function setStage(k, value, ctx, opts) {
+    const li = document.querySelector(`#pipe .stage[data-k="${k}"]`);
+    if (!li) return;
+    const n = li.querySelector(".stage-n"), c = li.querySelector(".stage-ctx");
+    n.replaceChildren();
+    if (opts && opts.icon) { n.appendChild(icon(opts.icon)); n.appendChild(el("span", "stage-word", value)); }
+    else n.textContent = value;
+    c.textContent = ctx;
+    c.title = ctx;
+    li.classList.toggle("zero", value === "0");
+    li.classList.toggle("failed", !!(opts && opts.error));
+  }
+  async function pipeline(staff) {
+    const ol = $("pipe");
+    if (!ol.dataset.built || ol.dataset.role !== String(staff) || ol.dataset.lang !== lang) {
+      ol.replaceChildren(...STAGES.map((st) => stageEl(st, staff)));
+      ol.dataset.built = "1"; ol.dataset.role = String(staff); ol.dataset.lang = lang;
+    }
+    const status = $("pipe-status");
+    const fail = (k, e) => setStage(k, "—", errText(e), { error: true });
+    const [sum, blk, inc] = await Promise.all([
+      get(C() + "/summary?hours=24").catch((e) => { fail("detected", e); fail("escalated", e); return null; }),
+      get(C() + "/blocked").catch((e) => { fail("blocked", e); return null; }),
+      get(C() + "/incidents/summary").catch((e) => { fail("case", e); return null; }),
+    ]);
+    let detected = 0, escalated = 0;
+    if (sum) {
+      detected = staff ? sum.critical + sum.high + sum.medium + sum.low : sum.critical + sum.high + sum.medium;
+      escalated = sum.critical + sum.high;
+      setStage("detected", nf(detected), t(staff ? "st_detected_c" : "st_detected_cc"));
+      setStage("escalated", nf(escalated), tf("st_escalated_c", { n: nf(sum.critical) }));
+    }
+    if (blk) setStage("blocked", blk.configured ? nf(blk.count) : "—",
+      blk.configured ? tf("st_blocked_c", { fw: blk.firewall }) : t("k_blocked_none"));
+    if (inc) setStage("case", nf(inc.alerts_24h + inc.cases_24h), tf("st_case_c", { n: nf(inc.cases_open) }));
+    if (staff) {
+      try {
+        const runs = await get("/soar/executions?limit=50");
+        const day = Date.now() - 86400000;
+        const sent = runs.filter((r) => r.result === "success" && r.notified && (parseTs(r.started_at) || 0) >= day).length;
+        setStage("notified", nf(sent), t("st_notified_c"));
+      } catch (e) { fail("notified", e); }
+    } else {
+      setStage("notified", t("st_on"), t("st_notified_cc"), { icon: "check-circle" });
+    }
+    // the answer to "Am I safe?" first
+    const blocked = blk && blk.configured ? blk.count : 0;
+    const open = inc ? inc.cases_open : 0;
+    let key = "safe_quiet", cls = "ok", ic = "shield-check";
+    if (!sum) { key = null; }
+    else if (escalated > 0 && blocked > 0) key = "safe_handled";
+    else if (escalated > 0) { key = "safe_watch"; cls = "warn"; ic = "alert-triangle"; }
+    status.className = "pipe-status " + cls;
+    status.replaceChildren();
+    if (!key) { status.append(icon("alert-triangle"), el("span", "", errText({ detail: "Can't reach Wazuh indexer" }))); return; }
+    status.append(icon(ic), el("span", "", tf(key, { b: nf(blocked), o: nf(open), e: nf(escalated) })));
+  }
+  async function machinesLink() {
+    const a = $("ov-machines");
+    try {
+      const list = await get(C() + "/status");
+      const up = list.filter((m) => m.status === "active").length, down = list.length - up;
+      a.replaceChildren(el("span", "dot " + (down ? "down" : "up")),
+        el("span", "", tf("m_count", { up, n: list.length }) + (down ? " · " + tf("k_machines_ctx", { n: down }) : "")));
+      a.title = a.textContent;
+    } catch (e) { a.replaceChildren(icon("alert-triangle", "sm"), el("span", "", errText(e))); }
   }
 
   // ---- alerts per hour: hand-made SVG bars, keyboard + hover tooltips, peak marked with shape + text
@@ -226,7 +258,7 @@
     keys.forEach((k) => {
       const row = el("div", "legend-row");
       const left = el("span", "bar-cell");
-      left.append(sevBadge(k, { noLevel: true }), el("span", "muted", t("sev_hint_" + k)));
+      left.append(sevBadge(k, { noLevel: true }), el("span", "muted", t((isStaff() ? "sev_hint_" : "sev_plain_") + k)));
       const right = el("span", "bar-cell");
       right.append(el("span", "num tnum", nf(s[k])), el("span", "pct tnum", Math.round((s[k] / total) * 100) + "%"));
       row.append(left, right);
@@ -258,7 +290,7 @@
       tr.appendChild(timeCell(a.last_seen));
       return clickRow(tr, () => { location.hash = "#story/" + encodeURIComponent(a.ip); }, t("nav_story_from") + ": " + a.ip);
     });
-    W.data(box, table([th(t("ip"), "", 150), th(t("count"), "", 130), th(t("max_level"), "", 148), th(t("blocked"), "col-opt", 140), th(t("last_seen"))], rows));
+    W.data(box, table([th(t("ip"), "", 140), th(t("count"), "", 112), th(t("max_level"), "", 136), th(t("blocked"), "col-opt", 152), th(t("last_seen"))], rows));
   }
 
   async function mitre(box, staff) {
@@ -283,26 +315,32 @@
       tr.appendChild(td(bc));
       return tr;
     });
-    W.data(box, table(staff ? [th(t("technique"), "", 190), th(t("meaning")), th(t("count"), "", 130)] : [th(t("meaning")), th(t("count"), "", 130)], rows));
+    W.data(box, table(staff ? [th(t("technique"), "", 176), th(t("meaning")), th(t("count"), "", 120)] : [th(t("meaning")), th(t("count"), "", 120)], rows));
   }
 
   async function latestHigh(box) {
     W.loading(box);
     let list;
-    try { list = await getJSON(C() + "/alerts?limit=6&min_level=10&category=threats"); } catch (e) { W.error(box, e); return; }
+    try { list = await getJSON(C() + "/alerts?limit=60&min_level=10&category=threats"); } catch (e) { W.error(box, e); return; }
     if (!list.length) { W.empty(box, "none_high"); return; }
-    const ul = el("ul", "list");
+    // distill: one row per rule + attacker, with a count, newest first
+    const groups = new Map();
     list.forEach((a) => {
-      const li = el("li");
+      const key = (a.rule_id || a.description) + "|" + (a.srcip || "") + "|" + (a.agent || "");
+      const g = groups.get(key);
+      if (g) g.n++; else groups.set(key, { a, n: 1 });
+    });
+    const ul = el("ul", "list");
+    [...groups.values()].slice(0, 5).forEach(({ a, n }) => {
+      const li = el("li", "click");
       const body = el("div", "grow");
       body.appendChild(el("div", "title", a.description || ""));
       const meta = el("div", "meta");
       meta.append(document.createTextNode((a.agent || "") + " · " + relTime(a.time)));
       if (a.srcip) { meta.append(document.createTextNode(" · ")); meta.appendChild(storyLink(a.srcip)); }
       body.appendChild(meta);
-      li.append(sevBadge(a.level), body);
+      li.append(sevBadge(a.level), body, el("span", "x", n > 1 ? tf("times", { n: nf(n) }) : ""));
       li.tabIndex = 0;
-      li.classList.add("click");
       li.addEventListener("click", (ev) => { if (!ev.target.closest("button")) openAlert(a); });
       li.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openAlert(a); });
       ul.appendChild(li);
