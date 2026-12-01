@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-01T05:11:00.056Z",
+        "reason": "user's design brief requires Inter for all UI text (with Noto Sans Khmer + JetBrains Mono)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "backend/static/index.html"
+        ],
+        "createdAt": "2026-12-01T05:11:07.631Z",
+        "reason": "assistant: false positive; static scan ignores padding on table cells (12px) and card-body (16px); verified in headless-Chrome screenshots 375-1920px"
+      }
+    ]
+  }
+}
