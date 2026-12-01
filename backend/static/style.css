@@ -400,8 +400,8 @@ body:not(.is-staff) .staff-only,body:not(.is-admin) .admin-only,body:not(.is-cli
 @media (max-width:1024px){.g-1-1{grid-template-columns:minmax(0,1fr)}.health{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){
   .shell,.nav-collapsed .shell{grid-template-columns:minmax(0,1fr)}
-  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:45;width:min(280px,86vw);transform:translateX(-100%);transition:transform var(--t-slow) var(--ease);box-shadow:var(--shadow-pop)}
-  .nav-open .sidebar{transform:none}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:45;width:min(280px,86vw);transform:translateX(-100%);transition:transform var(--t-slow) var(--ease);box-shadow:none}
+  .nav-open .sidebar{transform:none;box-shadow:var(--shadow-pop)}
   .nav-collapsed .sidebar .nav a span,.nav-collapsed .sidebar .brand span{display:revert}
   .nav-collapsed .sidebar .nav a{justify-content:flex-start;padding:0 12px}
   #nav-toggle{display:none}

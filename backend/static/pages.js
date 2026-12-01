@@ -260,7 +260,8 @@
       const left = el("span", "bar-cell");
       left.append(sevBadge(k, { noLevel: true }), el("span", "muted", t((isStaff() ? "sev_hint_" : "sev_plain_") + k)));
       const right = el("span", "bar-cell");
-      right.append(el("span", "num tnum", nf(s[k])), el("span", "pct tnum", Math.round((s[k] / total) * 100) + "%"));
+      const pct = (s[k] / total) * 100;
+      right.append(el("span", "num tnum", nf(s[k])), el("span", "pct tnum", s[k] && pct < 1 ? "<1%" : Math.round(pct) + "%"));
       row.append(left, right);
       legend.appendChild(row);
     });
@@ -414,7 +415,7 @@
   }
 
   // ================================================================ ALERTS
-  let acat = "threats", alist = [], sort = { key: "time", dir: "desc" }, agroup = false, avisible = [];
+  let acat = "threats", alist = [], sort = { key: "time", dir: "desc" }, agroup = true, avisible = [];
   LOADERS.alerts = async () => {
     const box = $("w-alerts");
     W.loading(box);
@@ -578,7 +579,7 @@
       row("briefcase", "ok", (h.type === "thehive_case" ? t("st_case") : t("st_alert")) + ": " + h.title, a);
     });
     else row("info", "neutral", t("d_th_none"));
-    const go = el("button", "btn", t("nav_story_from"));
+    const go = el("button", "btn primary", t("nav_story_from"));
     go.type = "button";
     go.prepend(icon("route"));
     go.addEventListener("click", () => { closeDrawer(); location.hash = "#story/" + encodeURIComponent(ip); });
