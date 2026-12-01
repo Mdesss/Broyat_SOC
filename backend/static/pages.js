@@ -768,28 +768,37 @@
       box.dataset.loaded = clientName();
     } catch (e) { box.replaceChildren(); }
   }
-  function stat(labelKey, value) {
-    const s = el("div", "stat");
+  function stat(labelKey, value, cls) {
+    const s = el("div", "stat" + (cls ? " " + cls : ""));
     s.append(el("span", "label", t(labelKey)));
     const v = el("span", "value tnum");
     if (value instanceof Node) v.appendChild(value); else v.textContent = value == null ? "—" : value;
     s.appendChild(v);
     return s;
   }
-  function tlItem(nodeCls, ic, time, stepKey, title, metaNodes, detail) {
+  function secs(a, b) {
+    const x = parseTs(a), y = parseTs(b);
+    return x && y ? Math.max(0, Math.round((y - x) / 1000)) : null;
+  }
+  function human(sec) {
+    if (sec == null) return null;
+    if (sec < 60) return tf("dur_s", { s: sec });
+    if (sec < 3600) return tf("dur_m", { m: Math.floor(sec / 60), s: sec % 60 });
+    return tf("dur_h", { h: Math.floor(sec / 3600), m: Math.round((sec % 3600) / 60) });
+  }
+  // A timeline step: the sentence first, then time and system as metadata (no label above the title).
+  function tlItem(nodeCls, ic, time, title, metaNodes, detail) {
     const li = el("li");
     const node = el("div", "tl-node " + nodeCls);
     node.appendChild(icon(ic));
     const body = el("div", "tl-body");
-    const step = el("div", "tl-step");
-    step.textContent = (time ? fixTime(time) + " · " : "") + t(stepKey);
-    body.appendChild(step);
-    body.appendChild(el("div", "tl-title", title));
-    if (metaNodes && metaNodes.length) {
-      const m = el("div", "tl-meta");
-      metaNodes.forEach((n) => m.appendChild(typeof n === "string" ? el("span", "", n) : n));
-      body.appendChild(m);
-    }
+    const h = el("h3", "tl-title", title);
+    h.title = title;
+    body.appendChild(h);
+    const m = el("div", "tl-meta");
+    if (time) { const tm = el("time", "tnum", fixTime(time)); tm.dateTime = String(time); m.appendChild(tm); }
+    (metaNodes || []).forEach((n) => m.appendChild(typeof n === "string" ? el("span", "", n) : n));
+    body.appendChild(m);
     if (detail) body.appendChild(detail);
     li.append(node, body);
     return li;
@@ -807,20 +816,30 @@
       b.appendChild(txt);
       out.push(b);
     }
-    // head
-    const head = el("div", "card");
-    const top = el("div", "story-head");
-    const left = el("div");
-    left.append(el("div", "muted", t("attacker_ip")), el("div", "story-ip", s.ip));
-    const status = s.blocked == null ? el("span", "badge neutral", "—")
-      : (() => { const b = el("span", "badge status-badge " + (s.blocked ? "ok" : "bad"));
-        b.append(icon(s.blocked ? "lock" : "unlock"), el("span", "", s.blocked ? tf("st_status_blocked", { fw: s.firewall }) : t("st_status_open")));
-        return b; })();
-    top.append(left, status);
+    // summary: who, outcome, and how fast we responded
     const sm = s.summary;
+    const block = s.events.find((e) => e.type === "block");
+    const ttb = block ? human(secs(sm.first_seen, block.time)) : null;
+    const head = el("section", "card story-sum");
+    head.setAttribute("aria-label", t("story"));
+    const top = el("div", "story-head");
+    const left = el("div", "story-who");
+    left.append(el("span", "label", t("attacker_ip")), el("div", "story-ip", s.ip));
+    let status;
+    if (s.blocked == null) status = el("span", "badge neutral status-badge", "—");
+    else {
+      status = el("span", "badge status-badge " + (s.blocked ? "ok" : "bad"));
+      status.append(icon(s.blocked ? "lock" : "unlock"),
+        el("span", "", s.blocked ? tf("st_status_blocked", { fw: s.firewall }) : t("st_status_open")));
+    }
+    top.append(left, status);
     const stats = el("div", "story-stats");
-    stats.append(stat("st_detections", nf(sm.detections)), stat("st_level", sm.max_level != null ? sevBadge(sm.max_level) : null),
-      stat("st_first", sm.first_seen ? fixTime(sm.first_seen) : null), stat("st_machines", sm.agents.join(", ") || null));
+    stats.append(
+      stat("st_detections", nf(sm.detections)),
+      stat("st_level", sm.max_level != null ? sevBadge(sm.max_level) : null),
+      stat("st_first", sm.first_seen ? fixTime(sm.first_seen) : null),
+      stat("ttb", ttb || (s.blocked ? "—" : t("not_blocked")), ttb ? "good" : ""),
+      stat("st_machines", sm.agents.join(", ") || null));
     head.append(top, stats);
     out.push(head);
     if (!s.events.length) {
@@ -836,7 +855,7 @@
       b.append(icon("alert-octagon"), el("div", "", t("not_blocked_warn")));
       out.push(b);
     }
-    // timeline: consecutive detections become one step with one row per rule
+    // timeline: consecutive detections become one step with one aligned row per rule
     const ol = el("ol", "timeline");
     ol.setAttribute("aria-label", t("story"));
     let group = null;
@@ -844,57 +863,63 @@
       if (!group) return;
       const max = Math.max(...group.map((d) => d.level || 0));
       const total = group.reduce((a, d) => a + d.count, 0);
-      const detail = el("div", "tl-group");
+      const detail = el("div", "tl-rules");
       group.forEach((d) => {
         const r = el("div", "tl-row");
         r.appendChild(sevBadge(d.level));
         const rl = mono(t("rule") + " " + d.rule_id);
         rl.className = "mono tl-rule";
         r.appendChild(rl);
-        r.appendChild(el("span", "grow", d.description || ""));
-        r.appendChild(el("b", "tnum", tf("times", { n: nf(d.count) })));
-        const when = el("span", "muted tnum", d.count > 1 ? `${hhmm(d.time)}–${hhmm(d.time_last)}` : hhmm(d.time));
-        r.appendChild(when);
-        (d.mitre || []).forEach((id) => { const c = el("span", "chip mono", id); c.title = meaning(id) || ""; r.appendChild(c); });
+        const ds = el("span", "tl-desc", d.description || ""); ds.title = d.description || "";
+        r.appendChild(ds);
+        r.appendChild(el("span", "tl-count tnum", tf("times", { n: nf(d.count) })));
+        r.appendChild(el("span", "tl-when tnum", d.count > 1 ? `${hhmm(d.time)}–${hhmm(d.time_last)}` : hhmm(d.time)));
+        const m = el("span", "tl-mitre");
+        (d.mitre || []).slice(0, 2).forEach((id) => { const c = el("span", "chip mono", id); c.title = meaning(id) || ""; m.appendChild(c); });
+        r.appendChild(m);
         detail.appendChild(r);
       });
       const mitres = [...new Set(group.flatMap((d) => d.mitre || []))];
       const plainM = mitres.map(meaning).filter(Boolean)[0];
-      ol.appendChild(tlItem("detect" + (max >= 12 ? " crit" : ""), "radar", group[0].time, "st_detect",
-        `${nf(total)} ${t("alerts")} · ${group[0].agent || ""}`, plainM ? [el("span", "tl-mean", plainM)] : [], detail));
+      const li = tlItem("detect", "radar", group[0].time, tf("tl_detect", { n: nf(total), agent: group[0].agent || "" }),
+        ["Wazuh"].concat(plainM ? [el("span", "tl-mean", plainM)] : []), detail);
+      li.querySelector(".tl-node").classList.add("sev-" + sevKey(max));
+      ol.appendChild(li);
       group = null;
     };
     s.events.forEach((e) => {
       if (e.type === "detection") { (group = group || []).push(e); return; }
       flush();
       if (e.type === "automation") {
-        const st = el("div", "chips tl-detail");
+        const st = el("div", "chips tl-steps");
         (e.steps || []).forEach((x) => {
-          const c = el("span", "chip");
+          const c = el("span", "chip" + (x.status === "FAILURE" ? " bad" : ""));
           c.prepend(icon(x.status === "SUCCESS" ? "check" : x.status === "FAILURE" ? "x" : "clock", "sm"));
-          c.appendChild(document.createTextNode(" " + x.label));
+          c.appendChild(el("span", "", x.label));
           st.appendChild(c);
         });
-        ol.appendChild(tlItem(e.result === "failed" ? "fail" : "auto", "workflow", e.time, "st_auto", e.workflow || "",
-          [resultBadge(e.result), duration(e.time, e.time_end)], st));
+        const tag = el("span", "badge soar"); tag.append(icon("workflow"), el("span", "", "SOAR"));
+        ol.appendChild(tlItem(e.result === "failed" ? "fail" : "auto", "workflow", e.time, tf("tl_auto", { wf: e.workflow || "" }),
+          [tag, resultBadge(e.result), human(secs(e.time, e.time_end)) || ""], st));
       } else if (e.type === "block") {
-        ol.appendChild(tlItem("block", "lock", e.time, "st_block", tf("st_block_title", { ip: s.ip, fw: e.firewall }),
-          [tf("st_block_meta", { table: e.table })]));
+        ol.appendChild(tlItem("block", "lock", e.time, tf("st_block_title", { ip: s.ip, fw: e.firewall }),
+          ["pfSense", tf("st_block_meta", { table: e.table })]));
       } else if (e.type === "thehive_alert" || e.type === "thehive_case") {
         const a = el("a", "btn sm th-link", t("open_th"));
         a.href = e.link; a.target = "_blank"; a.rel = "noopener noreferrer";
         a.appendChild(icon("external", "sm"));
-        const meta = [sevBadge(thSev(e.severity), { noLevel: true }), el("span", "badge neutral", e.status || "—")];
+        const meta = ["TheHive · " + t(e.type === "thehive_case" ? "th_case_lbl" : "th_alert_lbl"),
+          el("span", "", tf("th_sev", { s: t(thSev(e.severity)) })), el("span", "", e.status || "—")];
         if (e.number != null) meta.push(mono("#" + e.number));
-        meta.push(a);
-        ol.appendChild(tlItem("hive", "briefcase", e.time, e.type === "thehive_case" ? "st_case" : "st_alert", e.title, meta));
+        const linkRow = el("div", "tl-link"); linkRow.appendChild(a);
+        ol.appendChild(tlItem("hive", "briefcase", e.time, e.title, meta, linkRow));
       } else if (e.type === "notify") {
-        ol.appendChild(tlItem("notify", "send", e.time, "st_notify", t("st_notify_via"),
-          [e.confirmed ? t("st_notify_confirmed") : t("st_notify_inferred")]));
+        ol.appendChild(tlItem("notify", "send", e.time, t("tl_notify"),
+          ["Telegram", t("st_notify_via_short"), e.confirmed ? t("st_notify_confirmed") : t("st_notify_inferred")]));
       }
     });
     flush();
-    const tl = el("div", "card");
+    const tl = el("section", "card");
     tl.appendChild(ol);
     out.push(tl);
     W.data(box, ...out);

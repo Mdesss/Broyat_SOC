@@ -117,14 +117,28 @@ def _shift(obj, delta, key=None):
     return obj
 
 
+_anchor = {"at": 0.0, "now": None}
+
+
+def _shared_now():
+    """One 'now' for ALL mock files, renewed every RELOAD_SECONDS. Every file is shifted by the same
+    amount, so the attack-story times stay consistent across Wazuh, Shuffle, TheHive and pfSense."""
+    with _lock:
+        if _anchor["now"] is None or time.time() - _anchor["at"] >= RELOAD_SECONDS:
+            _anchor["now"] = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+            _anchor["at"] = time.time()
+            _cache.clear()
+        return _anchor["now"]
+
+
 def load(name):
-    """Load backend/mock/<name>.json with timestamps shifted to now (cached for 5 min)."""
+    """Load backend/mock/<name>.json with timestamps shifted to the shared 'now' (cached until it renews)."""
+    now = _shared_now()
     with _lock:
         hit = _cache.get(name)
-        if hit and time.time() - hit[0] < RELOAD_SECONDS:
+        if hit:
             return copy.deepcopy(hit[1])
     raw = json.loads((MOCK_DIR / f"{name}.json").read_text(encoding="utf-8"))
-    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     data = _shift(raw, now - MOCK_BASE)
     with _lock:
         _cache[name] = (time.time(), data)

@@ -6,6 +6,9 @@
 
 const T = {
   en: {
+    ttb: "Time to block", dur_s: "{s} s", dur_m: "{m} min {s} s", dur_h: "{h} h {m} min",
+    tl_detect: "Wazuh detected {n} alerts on {agent}", tl_auto: "Shuffle ran “{wf}”", tl_notify: "Client notified on Telegram",
+    st_notify_via_short: "via SOAR workflow", th_alert_lbl: "alert", th_case_lbl: "case", th_sev: "severity {s}",
     pipe_title: "Response pipeline, last 24 hours",
     st_detected_l: "Detected", st_escalated_l: "Escalated", st_blocked_l: "Auto-blocked", st_case_l: "Case opened", st_notified_l: "Client notified",
     st_detected_c: "Wazuh alerts", st_detected_cc: "security warnings", st_escalated_c: "high or critical · {n} critical",
@@ -80,7 +83,7 @@ const T = {
     st_notify_via: "Telegram message sent via SOAR workflow",
     st_notify_inferred: "Inferred from the successful SOAR run",
     st_notify_confirmed: "The workflow's Telegram step succeeded",
-    st_block_title: "{ip} blocked on {fw}", st_block_meta: "pf table {table} · time taken from the SOAR run",
+    st_block_title: "{ip} blocked on firewall {fw}", st_block_meta: "firewall table {table} · time taken from the Shuffle run",
     st_status_blocked: "Blocked on {fw}", st_status_open: "Not blocked",
     st_detections: "Detections", st_first: "First seen", st_last: "Last seen", st_level: "Highest level", st_machines: "Machines",
     times: "×{n}", partial: "Part of the story is missing:", not_blocked_warn: "This IP is not on the firewall blocklist.",
@@ -115,6 +118,9 @@ const T = {
     plain_count: "{n} warnings", plain_count_1: "1 warning", plain_blocked: "We blocked {n} attacker(s) automatically. You don't need to do anything.",
   },
   km: {
+    ttb: "ពេលវេលារហូតដល់រារាំង", dur_s: "{s} វិនាទី", dur_m: "{m} នាទី {s} វិនាទី", dur_h: "{h} ម៉ោង {m} នាទី",
+    tl_detect: "Wazuh បានរកឃើញការជូនដំណឹង {n} នៅលើ {agent}", tl_auto: "Shuffle បានដំណើរការ “{wf}”", tl_notify: "បានជូនដំណឹងអតិថិជនតាម Telegram",
+    st_notify_via_short: "តាមលំហូរការងារ SOAR", th_alert_lbl: "ការជូនដំណឹង", th_case_lbl: "ករណី", th_sev: "កម្រិត {s}",
     pipe_title: "លំហូរការឆ្លើយតប ២៤ ម៉ោងចុងក្រោយ",
     st_detected_l: "បានរកឃើញ", st_escalated_l: "បានលើកកម្រិត", st_blocked_l: "រារាំងស្វ័យប្រវត្តិ", st_case_l: "បានបើកករណី", st_notified_l: "បានជូនដំណឹងអតិថិជន",
     st_detected_c: "ការជូនដំណឹង Wazuh", st_detected_cc: "ការព្រមានសុវត្ថិភាព", st_escalated_c: "ខ្ពស់ ឬធ្ងន់ធ្ងរ · {n} ធ្ងន់ធ្ងរខ្លាំង",
@@ -189,7 +195,7 @@ const T = {
     st_notify_via: "សារ Telegram ត្រូវបានផ្ញើតាមលំហូរការងារ SOAR",
     st_notify_inferred: "សន្និដ្ឋានពីការដំណើរការ SOAR ដែលជោគជ័យ",
     st_notify_confirmed: "ជំហាន Telegram របស់លំហូរការងារបានជោគជ័យ",
-    st_block_title: "{ip} ត្រូវបានរារាំងនៅលើ {fw}", st_block_meta: "តារាង pf {table} · ពេលវេលាយកពីការដំណើរការ SOAR",
+    st_block_title: "{ip} ត្រូវបានរារាំងនៅលើជញ្ជាំងភ្លើង {fw}", st_block_meta: "តារាងជញ្ជាំងភ្លើង {table} · ពេលវេលាយកពីការដំណើរការ Shuffle",
     st_status_blocked: "បានរារាំងនៅលើ {fw}", st_status_open: "មិនទាន់រារាំង",
     st_detections: "ការរកឃើញ", st_first: "ឃើញដំបូង", st_last: "ឃើញចុងក្រោយ", st_level: "កម្រិតខ្ពស់បំផុត", st_machines: "ម៉ាស៊ីន",
     times: "×{n}", partial: "ផ្នែកខ្លះនៃរឿងរ៉ាវបាត់៖", not_blocked_warn: "IP នេះមិនស្ថិតក្នុងបញ្ជីរារាំងរបស់ជញ្ជាំងភ្លើងទេ។",

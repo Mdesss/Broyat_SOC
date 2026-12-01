@@ -179,14 +179,13 @@
       <!-- ===================================== Attack story -->
       <section id="page-story" class="page" aria-labelledby="h-story">
         <div class="page-head"><div><h1 id="h-story" data-i="nav_story"></h1><p data-i="story_sub"></p></div></div>
-        <div class="card"><div class="card-body">
-          <form id="story-form" class="story-search">
-            <label class="field"><span data-i="attacker_ip"></span><input id="story-ip" class="input mono" maxlength="45" placeholder="172.20.10.3" autocomplete="off" spellcheck="false"></label>
-            <button type="submit" class="btn primary"><svg class="i" data-icon="search"></svg><span data-i="show_story"></span></button>
-          </form>
+        <form id="story-form" class="story-bar" role="search">
+          <label for="story-ip" class="sr-only" data-i="attacker_ip"></label>
+          <input id="story-ip" class="input mono" maxlength="45" placeholder="172.20.10.3" autocomplete="off" spellcheck="false" data-i-aria="attacker_ip">
+          <button type="submit" class="btn primary"><svg class="i" data-icon="search"></svg><span data-i="show_story"></span></button>
           <div id="story-suggest" class="chips" aria-live="polite"></div>
-        </div></div>
-        <div id="w-story"></div>
+        </form>
+        <div id="w-story" class="story-wrap"></div>
       </section>
 
       <!-- ===================================== Machines -->
