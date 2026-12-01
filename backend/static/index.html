@@ -119,22 +119,21 @@
       <section id="page-alerts" class="page" aria-labelledby="h-alerts">
         <div class="page-head"><div><h1 id="h-alerts" data-i="nav_alerts"></h1><p id="a-count"></p></div></div>
         <div class="card">
-          <div class="card-head">
+          <div class="toolbar">
             <div class="seg" role="group" data-i-aria="category">
-              <button type="button" data-acat="threats" aria-pressed="true" data-i="threats"></button>
-              <button type="button" data-acat="posture" aria-pressed="false" data-i="posture"></button>
+              <button type="button" data-acat="threats" aria-pressed="true" data-i="threats" data-i-title="threats_hint"></button>
+              <button type="button" data-acat="posture" aria-pressed="false" data-i="posture" data-i-title="posture_hint"></button>
             </div>
-            <div class="page-head actions">
-              <label class="field"><span class="sr-only" data-i="level"></span>
-                <select id="a-lvl" class="input">
-                  <option value="0" data-i="lvl_all"></option>
-                  <option value="5">5+</option>
-                  <option value="7" selected>7+</option>
-                  <option value="10">10+</option>
-                  <option value="12">12+</option>
-                </select></label>
-              <label class="field"><span class="sr-only" data-i="search"></span><input id="a-q" type="search" class="input" maxlength="60" data-i-ph="search"></label>
-            </div>
+            <label class="tool-field"><span data-i="min_level"></span>
+              <select id="a-lvl" class="input">
+                <option value="0" data-i="lvl_all"></option>
+                <option value="5">5+</option>
+                <option value="7" selected>7+</option>
+                <option value="10">10+</option>
+                <option value="12">12+</option>
+              </select></label>
+            <label class="tool-field grow"><span data-i="search_lbl"></span><input id="a-q" type="search" class="input" maxlength="60" data-i-ph="search"></label>
+            <button id="a-group" type="button" class="btn toggle" aria-pressed="false"><svg class="i" data-icon="layers"></svg><span data-i="group_repeats"></span></button>
           </div>
           <div class="card-body flush" id="w-alerts"></div>
         </div>
@@ -280,7 +279,11 @@
 <aside id="drawer" class="drawer hide" role="dialog" aria-modal="true" aria-labelledby="d-title">
   <div class="drawer-head">
     <div><span id="d-pill"></span><h2 id="d-title"></h2></div>
-    <button id="d-close" type="button" class="btn ghost icon" data-i-aria="close"><svg class="i" data-icon="x"></svg></button>
+    <div class="drawer-nav">
+      <button id="d-prev" type="button" class="btn ghost icon hide" data-i-aria="prev_alert" data-i-title="prev_alert"><svg class="i" data-icon="chevron-up"></svg></button>
+      <button id="d-next" type="button" class="btn ghost icon hide" data-i-aria="next_alert" data-i-title="next_alert"><svg class="i" data-icon="chevron-down"></svg></button>
+      <button id="d-close" type="button" class="btn ghost icon" data-i-aria="close"><svg class="i" data-icon="x"></svg></button>
+    </div>
   </div>
   <div id="d-body" class="drawer-body"></div>
 </aside>

@@ -414,7 +414,7 @@
   }
 
   // ================================================================ ALERTS
-  let acat = "threats", alist = [], sort = { key: "time", dir: "desc" };
+  let acat = "threats", alist = [], sort = { key: "time", dir: "desc" }, agroup = false, avisible = [];
   LOADERS.alerts = async () => {
     const box = $("w-alerts");
     W.loading(box);
@@ -450,6 +450,15 @@
     const dir = sort.dir === "asc" ? 1 : -1;
     list.sort((x, y) => (sort.key === "level" ? (x.level - y.level) || (parseTs(x.time) - parseTs(y.time))
       : (parseTs(x.time) - parseTs(y.time))) * dir);
+    if (agroup) {  // distill: one row per rule + machine + source IP, with a repeat count
+      const g = new Map();
+      list.forEach((a) => {
+        const k = (a.rule_id || a.description) + "|" + (a.agent || "") + "|" + (a.srcip || "");
+        if (g.has(k)) g.get(k).n++; else g.set(k, { ...a, n: 1 });
+      });
+      list = [...g.values()];
+    }
+    avisible = list;
     $("a-count").textContent = nf(list.length) + " " + t("alerts");
     if (!list.length) { W.empty(box, q || $("a-lvl").value !== "0" ? "none_alerts" : "none_alerts_ok"); return; }
     const staff = isStaff();
@@ -465,6 +474,7 @@
       if (acat === "posture") {
         tr.appendChild(td(a.check_result ? el("span", "badge " + (a.check_result === "passed" ? "ok" : "bad"), a.check_result) : "—"));
       }
+      if (agroup) tr.appendChild(td(el("span", "x", tf("times", { n: nf(a.n) }))));
       if (staff && acat === "threats") {
         tr.appendChild(td(a.srcip ? storyLink(a.srcip) : el("span", "muted", "—")));
         const m = el("div", "chips");
@@ -475,6 +485,7 @@
     });
     const heads = [sortHead(t("severity"), "level", 152), sortHead(t("time"), "time", 136), th(t("machine"), "col-opt", 170), th(t("desc"))];
     if (acat === "posture") heads.push(th(t("result"), "", 120));
+    if (agroup) heads.push(th(t("repeats"), "", 88));
     if (staff && acat === "threats") heads.push(th(t("srcip"), "", 150), th(t("mitre"), "col-opt", 180));
     W.data(box, table(heads, rows, { height: "68vh" }));
   }
@@ -525,9 +536,21 @@
       body.push(section("d_did", did));
       if (a.srcip) whatWeDid(did, a.srcip); else did.appendChild(el("p", "muted", t("d_no_ip")));
       const msg = a.win_message || a.log;
-      if (msg) body.push(section("d_log", el("div", "logbox", msg)));
+      if (msg) body.push(section("d_log_utc", el("div", "logbox", msg)));
     }
     openDrawer({ pill: sevBadge(a.level), title: staff ? (a.description || "") : plainSentence(a), body });
+    alertNav(a);
+  }
+  // Previous / next alert inside the drawer, following the rows currently shown on the Alerts page.
+  function alertNav(a) {
+    const i = avisible.indexOf(a);
+    const prev = $("d-prev"), next = $("d-next");
+    const on = current === "alerts" && i >= 0;
+    prev.classList.toggle("hide", !on); next.classList.toggle("hide", !on);
+    if (!on) return;
+    prev.disabled = i === 0; next.disabled = i === avisible.length - 1;
+    prev.onclick = () => { if (i > 0) { openAlert(avisible[i - 1]); prev.focus(); } };
+    next.onclick = () => { if (i < avisible.length - 1) { openAlert(avisible[i + 1]); next.focus(); } };
   }
   async function whatWeDid(box, ip) {
     box.replaceChildren(el("p", "muted", t("d_loading")));
@@ -1010,6 +1033,11 @@
     }));
     $("a-lvl").addEventListener("change", () => LOADERS.alerts());
     $("a-q").addEventListener("input", () => { if (alist.length) renderAlerts(); });
+    $("a-group").addEventListener("click", () => {
+      agroup = !agroup;
+      $("a-group").setAttribute("aria-pressed", String(agroup));
+      if (alist.length) renderAlerts();
+    });
     document.querySelectorAll("[data-itype]").forEach((b) => b.addEventListener("click", () => {
       itype = b.dataset.itype; ipage = 0;
       document.querySelectorAll("[data-itype]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));

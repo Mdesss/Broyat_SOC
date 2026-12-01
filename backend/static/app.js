@@ -6,6 +6,9 @@
 
 const T = {
   en: {
+    min_level: "Minimum level", search_lbl: "Search", group_repeats: "Group repeats",
+    threats_hint: "Attacks and suspicious activity", posture_hint: "Security settings checked by Wazuh (CIS benchmarks)",
+    prev_alert: "Previous alert", next_alert: "Next alert", d_log_utc: "Raw log (server time, UTC)", repeats: "Repeats",
     ttb: "Time to block", dur_s: "{s} s", dur_m: "{m} min {s} s", dur_h: "{h} h {m} min",
     tl_detect: "Wazuh detected {n} alerts on {agent}", tl_auto: "Shuffle ran “{wf}”", tl_notify: "Client notified on Telegram",
     st_notify_via_short: "via SOAR workflow", th_alert_lbl: "alert", th_case_lbl: "case", th_sev: "severity {s}",
@@ -118,6 +121,9 @@ const T = {
     plain_count: "{n} warnings", plain_count_1: "1 warning", plain_blocked: "We blocked {n} attacker(s) automatically. You don't need to do anything.",
   },
   km: {
+    min_level: "កម្រិតអប្បបរមា", search_lbl: "ស្វែងរក", group_repeats: "ដាក់ជាក្រុម",
+    threats_hint: "ការវាយប្រហារ និងសកម្មភាពគួរឱ្យសង្ស័យ", posture_hint: "ការកំណត់សុវត្ថិភាពដែល Wazuh ពិនិត្យ (CIS)",
+    prev_alert: "ការជូនដំណឹងមុន", next_alert: "ការជូនដំណឹងបន្ទាប់", d_log_utc: "កំណត់ហេតុដើម (ម៉ោងម៉ាស៊ីនមេ UTC)", repeats: "ចំនួនដង",
     ttb: "ពេលវេលារហូតដល់រារាំង", dur_s: "{s} វិនាទី", dur_m: "{m} នាទី {s} វិនាទី", dur_h: "{h} ម៉ោង {m} នាទី",
     tl_detect: "Wazuh បានរកឃើញការជូនដំណឹង {n} នៅលើ {agent}", tl_auto: "Shuffle បានដំណើរការ “{wf}”", tl_notify: "បានជូនដំណឹងអតិថិជនតាម Telegram",
     st_notify_via_short: "តាមលំហូរការងារ SOAR", th_alert_lbl: "ការជូនដំណឹង", th_case_lbl: "ករណី", th_sev: "កម្រិត {s}",
@@ -276,6 +282,9 @@ const ICONS = {
   users: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
   "chevron-left": "M15 18l-6-6 6-6",
   "chevron-right": "M9 18l6-6-6-6",
+  "chevron-up": "M18 15l-6-6-6 6",
+  "chevron-down": "M6 9l6 6 6-6",
+  layers: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
   menu: "M4 6h16M4 12h16M4 18h16",
   x: "M18 6L6 18M6 6l12 12",
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
@@ -517,7 +526,7 @@ async function widget(box, path, render, opts) {
 // ---------------------------------------------------------------- drawer
 let lastFocus = null;
 function openDrawer(opts) {
-  lastFocus = document.activeElement;
+  if ($("drawer").classList.contains("hide")) lastFocus = document.activeElement;  // keep the opener across prev/next
   $("d-title").textContent = opts.title || "";
   const pill = $("d-pill");
   pill.replaceChildren();
@@ -526,10 +535,11 @@ function openDrawer(opts) {
   const d = $("drawer"), s = $("scrim");
   d.classList.remove("hide"); s.classList.remove("hide");
   requestAnimationFrame(() => { d.classList.add("show"); s.classList.add("show"); });
-  $("d-close").focus();
+  if (!$("drawer").contains(document.activeElement)) $("d-close").focus();
 }
 function closeDrawer() {
   const d = $("drawer"), s = $("scrim");
+  $("d-prev").classList.add("hide"); $("d-next").classList.add("hide");
   if (d.classList.contains("hide")) return;
   d.classList.remove("show"); s.classList.remove("show");
   setTimeout(() => { d.classList.add("hide"); s.classList.add("hide"); }, 200);
