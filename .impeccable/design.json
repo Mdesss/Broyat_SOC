@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T05:30:00Z",
+  "title": "Design System: Broyat SOC",
+  "extensions": {
+    "colorMeta": {
+      "bg": { "role": "neutral", "displayName": "Night Navy", "canonical": "#0b2233" },
+      "surface": { "role": "neutral", "displayName": "Panel Navy", "canonical": "#0f3047" },
+      "accent": { "role": "primary", "displayName": "Mint Signal", "canonical": "#a5dbc2" },
+      "soar": { "role": "secondary", "displayName": "Orchid Automation", "canonical": "#c3a6c8" },
+      "ok": { "role": "secondary", "displayName": "Handled Green", "canonical": "#7fd1b9" },
+      "sev-critical": { "role": "tertiary", "displayName": "Critical Coral", "canonical": "#ff7b72" },
+      "sev-high": { "role": "tertiary", "displayName": "High Amber", "canonical": "#ffb454" },
+      "sev-medium": { "role": "tertiary", "displayName": "Medium Straw", "canonical": "#f5d76e" },
+      "sev-low": { "role": "tertiary", "displayName": "Low Slate", "canonical": "#8db4c9" }
+    },
+    "typographyMeta": {
+      "kpi": { "displayName": "KPI", "purpose": "The one big number per KPI tile." },
+      "mono": { "displayName": "Mono", "purpose": "IPs, rule/agent/MITRE IDs, logs only." }
+    },
+    "shadows": [
+      { "name": "overlay", "value": "0 16px 48px rgba(0,0,0,.45)", "purpose": "Drawer, modal, menus, toasts only (dark)." },
+      { "name": "whisper-light", "value": "0 1px 2px rgba(11,34,51,.05), 0 2px 8px rgba(11,34,51,.04)", "purpose": "Cards in light mode only." }
+    ],
+    "motion": [
+      { "name": "fast", "value": "150ms cubic-bezier(.2,.7,.2,1)", "purpose": "Hover and press feedback." },
+      { "name": "slow", "value": "250ms cubic-bezier(.2,.7,.2,1)", "purpose": "Drawer slide/fade." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "640px" }, { "name": "nav-drawer", "value": "900px" },
+      { "name": "tablet", "value": "1024px" }, { "name": "stack-rows", "value": "1280px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Main action on a screen.",
+      "html": "<button class=\"ds-btn\">Show story</button>",
+      "css": ".ds-btn{height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font:600 14px/20px 'IBM Plex Sans',sans-serif;cursor:pointer;transition:background .15s}.ds-btn:hover{background:var(--accent-hover)}.ds-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}" },
+    { "name": "Severity Badge", "kind": "chip", "refersTo": "badge-severity-critical", "description": "Severity, always icon + word.",
+      "html": "<span class=\"ds-sev\">▲ High <b>10</b></span>",
+      "css": ".ds-sev{display:inline-flex;gap:6px;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--sev-high);color:var(--on-sev);font:600 12px/16px 'IBM Plex Sans',sans-serif}.ds-sev b{font-family:'IBM Plex Mono',monospace}" },
+    { "name": "SOAR Badge", "kind": "chip", "refersTo": "badge-soar", "description": "Something the automation did.",
+      "html": "<span class=\"ds-soar\">⚙ Auto-blocked</span>",
+      "css": ".ds-soar{display:inline-flex;gap:6px;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--soar);color:var(--on-soar);font:600 12px/16px 'IBM Plex Sans',sans-serif}" },
+    { "name": "Card", "kind": "card", "refersTo": "card", "description": "Neutral panel.",
+      "html": "<div class=\"ds-card\"><b>Top attackers</b></div>",
+      "css": ".ds-card{background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:16px;color:var(--text)}" },
+    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text field.",
+      "html": "<input class=\"ds-input\" placeholder=\"172.20.10.3\">",
+      "css": ".ds-input{height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--input-border);background:var(--surface);color:var(--text);font:400 13px/20px 'IBM Plex Mono',monospace}.ds-input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}" }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Control Room",
+    "overview": "A room where people watch many screens for many hours. Nothing glows, nothing moves unless it means something. Colour is reserved for meaning: severity, automated action, health, and the one primary action on a screen.",
+    "keyCharacteristics": ["~90% neutral navy surfaces", "Dense 8px rhythm", "IBM Plex Sans / Mono, Kantumruy Pro", "Tabular figures", "Icon + text for every status"],
+    "rules": [
+      { "name": "The Ninety Percent Rule", "body": "At least ~90% of any screen is neutral.", "section": "colors" },
+      { "name": "The Meaning-Only Rule", "body": "Severity colours mean severity, orchid means automation, green means handled, mint means act here.", "section": "colors" },
+      { "name": "The Icon-and-Word Rule", "body": "Every severity, SOAR or health badge carries an icon and a text label.", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Every figure uses tabular numerals.", "section": "typography" },
+      { "name": "The Khmer Line Rule", "body": "Khmer line-height 1.7 on paragraphs only.", "section": "typography" },
+      { "name": "The Flat-At-Rest Rule", "body": "Resting surfaces never cast shadows in dark mode.", "section": "elevation" }
+    ],
+    "dos": ["Do keep ~90% of every screen neutral.", "Do pair every status colour with an icon and a word.", "Do use tabular numerals for all figures and IBM Plex Mono for identifiers.", "Do give every widget loading, empty, error (naming the system) and data states.", "Do test every page in EN and KM, dark and light, at 375 and 1366px."],
+    "donts": ["Don't use raw hex in components; only the CSS variables.", "Don't use severity colours, orchid or mint for decoration.", "Don't add a second bold element next to the pipeline band.", "Don't let text length change a box's size.", "Don't put text under 12px anywhere."]
+  }
+}
