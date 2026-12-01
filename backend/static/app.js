@@ -12,6 +12,8 @@ const T = {
     lp2: "Attackers are blocked automatically, in seconds",
     lp3: "Your data stays private: you only see your own company",
     signin: "Sign in", signin_sub: "Use the account your SOC team gave you.",
+    show_pw: "Show or hide the password", forgot: "Forgot your password or locked out? Ask your Broyat SOC contact to reset it.",
+    locked_for: "Too many attempts. Try again in {n} min.",
     user: "Username", pass: "Password", go: "Sign in", logout: "Sign out",
     bad: "Incorrect username or password", locked: "Too many attempts. Try again later.",
     neterr: "Can't reach the Broyat SOC server. Check your connection.",
@@ -39,11 +41,11 @@ const T = {
     threats: "Threats", posture: "Security posture", category: "Category", level: "Level", lvl_all: "All levels",
     search: "Search description, machine, IP…", time: "Time", machine: "Machine", desc: "Description",
     srcip: "Source IP", mitre: "MITRE", severity: "Severity", rule: "Rule",
-    none_alerts: "No alerts match these filters", none_alerts_ok: "No alerts in the last 24 hours ✓",
-    none_high: "No high-severity alerts in the last 24 hours ✓", none_attackers: "No attackers seen in the last 24 hours ✓",
-    none_mitre: "No attack techniques seen in the last 24 hours ✓", none_plain: "Nothing worrying happened today ✓",
+    none_alerts: "No alerts match these filters", none_alerts_ok: "No alerts in the last 24 hours",
+    none_high: "No high-severity alerts in the last 24 hours", none_attackers: "No attackers seen in the last 24 hours",
+    none_mitre: "No attack techniques seen in the last 24 hours", none_plain: "Nothing worrying happened today",
     none_soar: "No automatic responses yet", none_blocked: "No IP is blocked right now",
-    none_machines: "No approved machines yet", none_incidents: "No incidents for this client ✓",
+    none_machines: "No approved machines yet", none_incidents: "No incidents for this client",
     th_alerts: "TheHive alerts", th_cases: "TheHive cases", incidents_sub: "Alerts and cases in TheHive for this client",
     title: "Title", status: "Status", tags: "Tags", age: "Age", open_th: "Open in TheHive", prev: "Previous", next: "Next",
     page_n: "Page {n}", observables: "Observables", assignee: "Assignee", number: "Number",
@@ -62,7 +64,7 @@ const T = {
     story_sub: "Everything that happened with one attacker IP, in order",
     attacker_ip: "Attacker IP", show_story: "Show story", try_ip: "Try:",
     story_empty: "Enter an IP address, or click one in Top attackers.",
-    story_none: "Nothing found for this IP in the last {h} hours ✓",
+    story_none: "Nothing found for this IP in the last {h} hours",
     st_detect: "Wazuh detection", st_auto: "Shuffle automation ran", st_block: "Blocked on firewall",
     st_alert: "TheHive alert created", st_case: "TheHive case created", st_notify: "Telegram notified",
     st_notify_via: "Telegram message sent via SOAR workflow",
@@ -109,6 +111,8 @@ const T = {
     lp2: "អ្នកវាយប្រហារត្រូវបានរារាំងដោយស្វ័យប្រវត្តិ ក្នុងរយៈពេលប៉ុន្មានវិនាទី",
     lp3: "ទិន្នន័យរបស់អ្នកមានឯកជនភាព៖ អ្នកឃើញតែក្រុមហ៊ុនរបស់អ្នកប៉ុណ្ណោះ",
     signin: "ចូលប្រើប្រាស់", signin_sub: "ប្រើគណនីដែលក្រុម SOC បានផ្តល់ឱ្យអ្នក។",
+    show_pw: "បង្ហាញ ឬលាក់ពាក្យសម្ងាត់", forgot: "ភ្លេចពាក្យសម្ងាត់ ឬត្រូវបានចាក់សោ? សូមសួរអ្នកទំនាក់ទំនង Broyat SOC របស់អ្នកដើម្បីកំណត់ឡើងវិញ។",
+    locked_for: "ព្យាយាមច្រើនពេក។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេល {n} នាទី។",
     user: "ឈ្មោះអ្នកប្រើប្រាស់", pass: "ពាក្យសម្ងាត់", go: "ចូល", logout: "ចាកចេញ",
     bad: "ឈ្មោះអ្នកប្រើប្រាស់ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ", locked: "ព្យាយាមច្រើនពេក សូមព្យាយាមម្តងទៀតពេលក្រោយ",
     neterr: "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេ Broyat SOC បានទេ។ សូមពិនិត្យការតភ្ជាប់របស់អ្នក។",
@@ -136,11 +140,11 @@ const T = {
     threats: "ការគំរាមកំហែង", posture: "ស្ថានភាពសុវត្ថិភាព", category: "ប្រភេទ", level: "កម្រិត", lvl_all: "គ្រប់កម្រិត",
     search: "ស្វែងរក ការពិពណ៌នា ម៉ាស៊ីន IP…", time: "ពេលវេលា", machine: "ម៉ាស៊ីន", desc: "ការពិពណ៌នា",
     srcip: "IP ប្រភព", mitre: "MITRE", severity: "កម្រិតធ្ងន់ធ្ងរ", rule: "ច្បាប់",
-    none_alerts: "គ្មានការជូនដំណឹងត្រូវនឹងតម្រងនេះទេ", none_alerts_ok: "គ្មានការជូនដំណឹងក្នុង ២៤ ម៉ោងចុងក្រោយ ✓",
-    none_high: "គ្មានការជូនដំណឹងធ្ងន់ធ្ងរក្នុង ២៤ ម៉ោងចុងក្រោយ ✓", none_attackers: "មិនឃើញអ្នកវាយប្រហារក្នុង ២៤ ម៉ោងចុងក្រោយ ✓",
-    none_mitre: "មិនឃើញបច្ចេកទេសវាយប្រហារក្នុង ២៤ ម៉ោងចុងក្រោយ ✓", none_plain: "ថ្ងៃនេះគ្មានអ្វីគួរឱ្យព្រួយបារម្ភទេ ✓",
+    none_alerts: "គ្មានការជូនដំណឹងត្រូវនឹងតម្រងនេះទេ", none_alerts_ok: "គ្មានការជូនដំណឹងក្នុង ២៤ ម៉ោងចុងក្រោយ",
+    none_high: "គ្មានការជូនដំណឹងធ្ងន់ធ្ងរក្នុង ២៤ ម៉ោងចុងក្រោយ", none_attackers: "មិនឃើញអ្នកវាយប្រហារក្នុង ២៤ ម៉ោងចុងក្រោយ",
+    none_mitre: "មិនឃើញបច្ចេកទេសវាយប្រហារក្នុង ២៤ ម៉ោងចុងក្រោយ", none_plain: "ថ្ងៃនេះគ្មានអ្វីគួរឱ្យព្រួយបារម្ភទេ",
     none_soar: "មិនទាន់មានការឆ្លើយតបស្វ័យប្រវត្តិ", none_blocked: "បច្ចុប្បន្នមិនមាន IP ត្រូវបានរារាំងទេ",
-    none_machines: "មិនទាន់មានម៉ាស៊ីនដែលបានអនុម័ត", none_incidents: "គ្មានឧប្បត្តិហេតុសម្រាប់អតិថិជននេះ ✓",
+    none_machines: "មិនទាន់មានម៉ាស៊ីនដែលបានអនុម័ត", none_incidents: "គ្មានឧប្បត្តិហេតុសម្រាប់អតិថិជននេះ",
     th_alerts: "ការជូនដំណឹង TheHive", th_cases: "ករណី TheHive", incidents_sub: "ការជូនដំណឹង និងករណីក្នុង TheHive សម្រាប់អតិថិជននេះ",
     title: "ចំណងជើង", status: "ស្ថានភាព", tags: "ស្លាក", age: "អាយុ", open_th: "បើកក្នុង TheHive", prev: "មុន", next: "បន្ទាប់",
     page_n: "ទំព័រ {n}", observables: "ភស្តុតាង", assignee: "អ្នកទទួលខុសត្រូវ", number: "លេខ",
@@ -159,7 +163,7 @@ const T = {
     story_sub: "អ្វីៗទាំងអស់ដែលបានកើតឡើងជាមួយ IP អ្នកវាយប្រហារមួយ តាមលំដាប់",
     attacker_ip: "IP អ្នកវាយប្រហារ", show_story: "បង្ហាញរឿងរ៉ាវ", try_ip: "សាកល្បង៖",
     story_empty: "បញ្ចូលអាសយដ្ឋាន IP ឬចុចលើ IP មួយក្នុងបញ្ជីអ្នកវាយប្រហារ។",
-    story_none: "រកមិនឃើញអ្វីសម្រាប់ IP នេះក្នុង {h} ម៉ោងចុងក្រោយ ✓",
+    story_none: "រកមិនឃើញអ្វីសម្រាប់ IP នេះក្នុង {h} ម៉ោងចុងក្រោយ",
     st_detect: "Wazuh បានរកឃើញ", st_auto: "ស្វ័យប្រវត្តិកម្ម Shuffle បានដំណើរការ", st_block: "បានរារាំងនៅលើជញ្ជាំងភ្លើង",
     st_alert: "បានបង្កើតការជូនដំណឹង TheHive", st_case: "បានបង្កើតករណី TheHive", st_notify: "បានជូនដំណឹងតាម Telegram",
     st_notify_via: "សារ Telegram ត្រូវបានផ្ញើតាមលំហូរការងារ SOAR",
@@ -266,6 +270,7 @@ const ICONS = {
   unlock: "M5 11h14v10H5zM7 11V7a5 5 0 019.9-1",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   "shield-check": "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4",
+  "eye-off": "M17.9 17.9A10.1 10.1 0 0112 20C5 20 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 4.2A9.1 9.1 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.2 3.2M14.1 14.1a3 3 0 11-4.2-4.2M1 1l22 22",
   eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
   radar: "M12 12l7-7M19.07 4.93A10 10 0 1022 12M16.24 7.76A6 6 0 1018 12M12 12h.01",
   workflow: "M3 3h6v6H3zM15 15h6v6h-6zM6 9v3a3 3 0 003 3h6",
@@ -381,6 +386,7 @@ function applyLang() {
   document.querySelectorAll(".js-lang").forEach((b) => {
     b.textContent = lang === "en" ? "ខ្មែរ" : "EN";
     b.setAttribute("aria-label", lang === "en" ? "ភាសាខ្មែរ" : "English");
+    b.title = lang === "en" ? "ភាសាខ្មែរ (Khmer)" : "English";
     b.lang = lang === "en" ? "km" : "en";
   });
 }
@@ -608,7 +614,11 @@ async function login(ev) {
   let r;
   try { r = await fetch("/login", { method: "POST", body: new URLSearchParams({ username: u, password: p }) }); }
   catch (e) { $("err").textContent = t("neterr"); return; }
-  if (r.status === 429) { $("err").textContent = t("locked"); return; }
+  if (r.status === 429) {
+    const secs = parseInt(r.headers.get("Retry-After") || "0", 10);
+    $("err").textContent = secs ? tf("locked_for", { n: Math.max(1, Math.ceil(secs / 60)) }) : t("locked");
+    return;
+  }
   if (!r.ok) { $("err").textContent = t("bad"); return; }
   token = (await r.json()).access_token;
   $("p").value = "";
@@ -676,6 +686,12 @@ document.addEventListener("DOMContentLoaded", () => {
   loadConfig();
 
   $("login-form").addEventListener("submit", login);
+  $("pw-toggle").addEventListener("click", () => {
+    const show = $("p").type === "password";
+    $("p").type = show ? "text" : "password";
+    $("pw-toggle").setAttribute("aria-pressed", String(show));
+    setIcon($("pw-toggle").querySelector("svg"), show ? "eye-off" : "eye");
+  });
   $("out").addEventListener("click", logout);
   $("refresh").addEventListener("click", loadPage);
   $("client").addEventListener("change", () => {

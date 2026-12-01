@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <title>Broyat SOC</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="pages.js" defer></script>
@@ -20,7 +20,7 @@
 <section id="login-view" class="login" aria-label="Sign in">
   <div class="login-brand">
     <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 3l11 4.5v7.8c0 7-4.6 11.9-11 13.7C9.6 27.2 5 22.3 5 15.3V7.5z"/><path class="tick" d="M11 16l3.5 3.5L21 13"/></svg><span>Broyat SOC</span></div>
-    <div>
+    <div class="login-brand-copy">
       <h1 data-i="tagline"></h1>
       <p data-i="sub"></p>
     </div>
@@ -29,21 +29,23 @@
       <li><svg class="i" data-icon="zap"></svg><span data-i="lp2"></span></li>
       <li><svg class="i" data-icon="lock"></svg><span data-i="lp3"></span></li>
     </ul>
-    <svg class="login-grid" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 10l80 33v57c0 51-34 86-80 100-46-14-80-49-80-100V43z"/><path d="M100 40l52 22v38c0 34-22 57-52 66-30-9-52-32-52-66V62z"/></svg>
   </div>
   <div class="login-form-wrap">
     <div class="login-panel">
       <div class="login-tools">
-        <button type="button" class="btn ghost icon js-theme" data-i-aria="theme"><svg class="i" data-icon="moon"></svg></button>
-        <button type="button" class="btn ghost js-lang"></button>
+        <button type="button" class="btn icon js-theme" data-i-aria="theme" data-i-title="theme"><svg class="i" data-icon="moon"></svg></button>
+        <button type="button" class="btn js-lang"></button>
       </div>
       <form id="login-form" class="login-form" novalidate>
         <h2 data-i="signin"></h2>
         <p class="muted" data-i="signin_sub"></p>
         <label class="field"><span data-i="user"></span><input id="u" class="input" autocomplete="username" required maxlength="64" autocapitalize="none" spellcheck="false"></label>
-        <label class="field"><span data-i="pass"></span><input id="p" class="input" type="password" autocomplete="current-password" required></label>
+        <div class="field"><label for="p" data-i="pass"></label>
+          <div class="pw-wrap"><input id="p" class="input" type="password" autocomplete="current-password" required>
+            <button id="pw-toggle" type="button" class="btn ghost icon" aria-pressed="false" data-i-aria="show_pw" data-i-title="show_pw"><svg class="i" data-icon="eye"></svg></button></div></div>
         <p id="err" class="form-error" role="alert"></p>
         <button type="submit" class="btn primary" data-i="go"></button>
+        <p class="form-note" data-i="forgot"></p>
       </form>
     </div>
   </div>

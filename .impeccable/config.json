@@ -4,12 +4,6 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "overused-font",
-        "value": "inter",
-        "createdAt": "2026-12-01T05:11:00.056Z",
-        "reason": "user's design brief requires Inter for all UI text (with Noto Sans Khmer + JetBrains Mono)"
-      },
-      {
         "rule": "cramped-padding",
         "value": "*",
         "files": [
