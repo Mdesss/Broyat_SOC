@@ -6,6 +6,7 @@
 
 const T = {
   en: {
+    story_summary: "Summary", story_timeline: "Timeline",
     min_level: "Minimum level", search_lbl: "Search", group_repeats: "Group repeats",
     threats_hint: "Attacks and suspicious activity", posture_hint: "Security settings checked by Wazuh (CIS benchmarks)",
     prev_alert: "Previous alert", next_alert: "Next alert", d_log_utc: "Raw log (server time, UTC)", repeats: "Repeats",
@@ -110,6 +111,8 @@ const T = {
     h_ok: "Connected", h_demo: "Demo data", h_fail: "Problem",
     err_reach: "Can't reach {sys} — retrying", err_generic: "Something went wrong ({code}) — retrying",
     err_retry: "We try again automatically every 30 seconds.",
+    err_fix_staff: "Check this system in Admin → Connections. The rest of the page keeps working.",
+    err_fix_client: "Your SOC team sees this too. The rest of the page keeps working.",
     plain_password_guessing: "Someone kept trying to guess the password on {agent}.",
     plain_web_attack: "Someone attacked the website on {agent} (trying to break into the database).",
     plain_web_scan: "Someone scanned the website on {agent} to find hidden pages.",
@@ -121,6 +124,7 @@ const T = {
     plain_count: "{n} warnings", plain_count_1: "1 warning", plain_blocked: "We blocked {n} attacker(s) automatically. You don't need to do anything.",
   },
   km: {
+    story_summary: "សេចក្តីសង្ខេប", story_timeline: "លំដាប់ពេលវេលា",
     min_level: "កម្រិតអប្បបរមា", search_lbl: "ស្វែងរក", group_repeats: "ដាក់ជាក្រុម",
     threats_hint: "ការវាយប្រហារ និងសកម្មភាពគួរឱ្យសង្ស័យ", posture_hint: "ការកំណត់សុវត្ថិភាពដែល Wazuh ពិនិត្យ (CIS)",
     prev_alert: "ការជូនដំណឹងមុន", next_alert: "ការជូនដំណឹងបន្ទាប់", d_log_utc: "កំណត់ហេតុដើម (ម៉ោងម៉ាស៊ីនមេ UTC)", repeats: "ចំនួនដង",
@@ -225,6 +229,8 @@ const T = {
     h_ok: "បានតភ្ជាប់", h_demo: "ទិន្នន័យសាកល្បង", h_fail: "មានបញ្ហា",
     err_reach: "មិនអាចភ្ជាប់ទៅ {sys} — កំពុងព្យាយាមម្តងទៀត", err_generic: "មានបញ្ហា ({code}) — កំពុងព្យាយាមម្តងទៀត",
     err_retry: "យើងព្យាយាមម្តងទៀតដោយស្វ័យប្រវត្តិរៀងរាល់ ៣០ វិនាទី។",
+    err_fix_staff: "ពិនិត្យប្រព័ន្ធនេះនៅក្នុង គ្រប់គ្រង → ការតភ្ជាប់។ ផ្នែកផ្សេងទៀតនៃទំព័រនៅតែដំណើរការ។",
+    err_fix_client: "ក្រុម SOC របស់អ្នកក៏ឃើញបញ្ហានេះដែរ។ ផ្នែកផ្សេងទៀតនៃទំព័រនៅតែដំណើរការ។",
     plain_password_guessing: "មាននរណាម្នាក់ព្យាយាមទាយពាក្យសម្ងាត់នៅលើ {agent} ម្តងហើយម្តងទៀត។",
     plain_web_attack: "មាននរណាម្នាក់វាយប្រហារគេហទំព័រនៅលើ {agent} (ព្យាយាមចូលមូលដ្ឋានទិន្នន័យ)។",
     plain_web_scan: "មាននរណាម្នាក់ស្កេនគេហទំព័រនៅលើ {agent} ដើម្បីរកទំព័រលាក់កំបាំង។",
@@ -499,7 +505,7 @@ const W = {
     s.setAttribute("role", "status");
     s.appendChild(icon("alert-triangle"));
     s.appendChild(el("p", "", errText(err)));
-    s.appendChild(el("p", "muted", t("err_retry")));
+    s.appendChild(el("p", "muted", t("err_retry") + " " + t(isStaff() ? "err_fix_staff" : "err_fix_client")));
     box.replaceChildren(s);
     delete box.dataset.loaded;
   },

@@ -844,7 +844,7 @@
     const block = s.events.find((e) => e.type === "block");
     const ttb = block ? human(secs(sm.first_seen, block.time)) : null;
     const head = el("section", "card story-sum");
-    head.setAttribute("aria-label", t("story"));
+    head.appendChild(el("h2", "sr-only", t("story_summary")));
     const top = el("div", "story-head");
     const left = el("div", "story-who");
     left.append(el("span", "label", t("attacker_ip")), el("div", "story-ip", s.ip));
@@ -943,6 +943,7 @@
     });
     flush();
     const tl = el("section", "card");
+    tl.appendChild(el("h2", "sr-only", t("story_timeline")));
     tl.appendChild(ol);
     out.push(tl);
     W.data(box, ...out);

@@ -588,3 +588,13 @@ html[lang="km"] .plain .say{line-height:24px}
 .steps a{white-space:nowrap;flex:none;margin-left:auto}
 .steps li>span{min-width:0}
 .steps+.btn{margin-top:var(--s1)}
+
+/* ================================================================ audit fixes */
+/* tabs: underline instead of a box inside the card (impeccable: nested-cards) */
+.seg{background:transparent;border:0;padding:0;gap:var(--s1);border-radius:0;box-shadow:inset 0 -1px 0 var(--divider)}
+.seg button{border-radius:0;height:40px;padding:0 4px;background:transparent}
+.seg button:hover{background:transparent;color:var(--text)}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button.on{background:transparent;color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.seg button:focus-visible{outline-offset:-2px}
+/* light: ok text on its own tint was 4.4:1 */
+[data-theme="light"] .story-head .status-badge.ok{background:transparent}
