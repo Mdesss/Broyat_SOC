@@ -646,10 +646,11 @@
     const rows = list.map((x) => {
       const tr = el("tr");
       tr.appendChild(td(resultBadge(x.result)));
-      tr.appendChild(td(x.workflow || x.workflow_id, "nowrap"));
+      const wf = el("span", "wf"); wf.append(icon("workflow", "sm"), el("span", "", x.workflow || x.workflow_id));
+      wf.title = (x.workflow || x.workflow_id) + " · SOAR";
+      tr.appendChild(td(wf));
       tr.appendChild(td(x.ip ? storyLink(x.ip) : el("span", "muted", "—")));
       tr.appendChild(timeCell(x.started_at));
-      tr.appendChild(td(duration(x.started_at, x.ended_at), "time col-opt"));
       const steps = x.steps || [];
       const okN = steps.filter((s) => s.status === "SUCCESS").length;
       const bad = steps.find((s) => s.status === "FAILURE");
@@ -660,7 +661,7 @@
       tr.appendChild(td(st, "col-opt"));
       return tr;
     });
-    W.data(box, table([th(t("result"), "", 136), th(t("workflow")), th(t("attacker_ip"), "", 150), th(t("started"), "", 130), th(t("duration"), "col-opt", 90), th(t("steps"), "col-opt", 230)], rows));
+    W.data(box, table([th(t("result"), "", 152), th(t("workflow")), th(t("attacker_ip"), "", 144), th(t("started"), "", 100), th(t("steps"), "col-opt", 168)], rows));
   }
   async function blockedTable(box) {
     W.loading(box);
@@ -671,7 +672,6 @@
     const rows = b.items.map((i) => {
       const tr = el("tr");
       tr.appendChild(td(storyLink(i.ip)));
-      tr.appendChild(td(blockedBadge(true), "col-opt"));
       const act = td(null, "actions");
       if (b.can_unblock) {
         const u = el("button", "btn sm danger fixed-act");
@@ -684,7 +684,7 @@
       tr.appendChild(act);
       return tr;
     });
-    W.data(box, table([th(t("ip")), th(t("status"), "col-opt", 136), th("", "", 150)], rows));
+    W.data(box, table([th(t("ip")), th("", "", 148)], rows));
   }
   async function unblock(ip, fw, btn) {
     const text = el("p", "muted", tf("unblock_text", { ip, fw, table: "wazuh_blocklist" }));

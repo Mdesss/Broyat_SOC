@@ -573,14 +573,17 @@ a.stage-in:focus-visible{outline-offset:-2px}
   .btn.toggle{width:100%}
 }
 
-/* ================================================================ CARRY-OVER (pre-redesign page styles; replaced page by page) */
-.plain{display:grid;gap:0}
-.plain li{align-items:center}
-.plain .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--accent);flex:none}
+/* ================================================================ RESPONSE / CLIENT VIEW */
+.wf{display:inline-flex;align-items:center;gap:var(--s1);min-width:0;max-width:100%}
+.wf svg.i{color:var(--soar);flex:none}
+.wf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plain>li{min-height:84px}
+.plain .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--text-2);flex:none}
 .plain .ico.warn{color:var(--sev-high)}
-.plain .ico.ok{color:var(--ok)}
-.plain .say{font-size:var(--fs-md);font-weight:500}
-.plain .say{height:54px;line-height:27px}
+.plain .ico.ok{color:var(--ok);background:var(--ok-tint)}
+.plain .say{font-size:var(--fs-md);font-weight:500;line-height:24px;height:48px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html[lang="km"] .plain .say{line-height:24px}
+.plain>li>.badge{flex:none}
 @media (max-width:640px){.tl-meta{height:54px;align-content:flex-start;overflow:hidden}}
 .steps a{white-space:nowrap;flex:none;margin-left:auto}
 .steps li>span{min-width:0}
