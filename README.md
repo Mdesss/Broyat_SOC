@@ -48,7 +48,7 @@ The only write action is the admin **unblock** on P2.
 
 ```bash
 cd backend
-python3 -m venv venv                       # Python 3.10+
+python3.11 -m venv venv                    # Python 3.11+ (SQLAlchemy, Starlette need it)
 venv/bin/pip install -r requirements.txt   # tests: requirements-dev.txt
 cp .env.example .env && chmod 600 .env     # fill it in (see below)
 venv/bin/python manage.py create-user admin --role admin --generate

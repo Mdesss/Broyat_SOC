@@ -5,12 +5,16 @@ Wants=network-online.target
 
 [Service]
 User=wazuh
-WorkingDirectory=/opt/Broyat_SOC/backend
-EnvironmentFile=/opt/Broyat_SOC/backend/.env
-ExecStart=/opt/Broyat_SOC/backend/venv/bin/python notifier.py
+WorkingDirectory=/home/wazuh/Broyat_SOC/backend
+EnvironmentFile=/home/wazuh/Broyat_SOC/backend/.env
+ExecStart=/home/wazuh/Broyat_SOC/backend/venv/bin/python notifier.py
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/wazuh/Broyat_SOC/backend
 
 [Install]
 WantedBy=multi-user.target

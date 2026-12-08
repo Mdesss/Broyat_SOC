@@ -110,7 +110,7 @@ git clone https://github.com/Mdesss/Broyat_SOC.git && cd Broyat_SOC
 git checkout tonight-done      # optional: the exact state tested tonight
 ```
 
-**4.2 venv and install** (needs Python 3.10+; Ubuntu 22.04 has 3.10, 24.04 has 3.12)
+**4.2 venv and install** (needs Python 3.11+: SQLAlchemy and Starlette require it. Ubuntu 22.04 ships 3.10, so install python3.11 and use `python3.11 -m venv venv`; 24.04 ships 3.12)
 ```bash
 cd backend
 python3 --version

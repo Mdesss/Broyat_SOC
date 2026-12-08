@@ -6,20 +6,21 @@ Wants=network-online.target
 [Service]
 # The Wazuh server's normal login user (not root). Change if yours is different.
 User=wazuh
-WorkingDirectory=/opt/Broyat_SOC/backend
+WorkingDirectory=/home/wazuh/Broyat_SOC/backend
 # Listen address. Safe default: only this server (127.0.0.1).
 # To change it, set BROYAT_BIND in .env (e.g. BROYAT_BIND=192.168.23.135 for the host laptop's browser)
 # and restart. Avoid 0.0.0.0: it opens the login page on every network the server is on.
 Environment=BROYAT_BIND=127.0.0.1
-EnvironmentFile=/opt/Broyat_SOC/backend/.env
-ExecStart=/opt/Broyat_SOC/backend/venv/bin/uvicorn main:app --host ${BROYAT_BIND} --port 8000
+EnvironmentFile=/home/wazuh/Broyat_SOC/backend/.env
+ExecStart=/home/wazuh/Broyat_SOC/backend/venv/bin/python -m uvicorn main:app --host ${BROYAT_BIND} --port 8000
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
-ProtectHome=true
-ReadWritePaths=/opt/Broyat_SOC/backend
+# The project lives in /home/wazuh: the rest of /home stays read-only, only backend/ is writable (SQLite DB).
+ProtectHome=read-only
+ReadWritePaths=/home/wazuh/Broyat_SOC/backend
 
 [Install]
 WantedBy=multi-user.target
