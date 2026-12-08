@@ -40,7 +40,7 @@ def _view(u, db):
 def _check_clients(names):
     known = {c["name"] for c in wazuh.list_clients()}
     for n in names:
-        if not re.match(auth.CLIENT_NAME, n) or n not in known:
+        if not auth.valid_client_name(n) or n not in known:
             raise HTTPException(status_code=422, detail="Unknown client: " + n[:40])
 
 
@@ -166,7 +166,7 @@ def pending():
 
 @router.post("/pending/{client}/{agent_id}/approve")
 def approve_machine(
-    client: str = Path(..., pattern=auth.CLIENT_NAME),
+    client: str = Path(..., pattern=auth.CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX),
     agent_id: str = Path(..., pattern=r"^[0-9]{3,6}$"),
     actor: User = Depends(auth.admin_only),
     db: Session = Depends(get_db),
@@ -191,7 +191,7 @@ AGENT_NAME = r"^[A-Za-z0-9._-]{1,40}$"
 
 
 class NewClientBody(BaseModel):
-    name: str = Field(pattern=auth.CLIENT_NAME)
+    name: str = Field(pattern=auth.CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX)
     display_name: str | None = Field(default=None, max_length=80)
 
 
@@ -229,7 +229,7 @@ def create_client(body: NewClientBody, actor: User = Depends(auth.admin_only), d
 @router.patch("/clients/{name}")
 def edit_client(
     body: ClientPatch,
-    name: str = Path(..., pattern=auth.CLIENT_NAME),
+    name: str = Path(..., pattern=auth.CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX),
     actor: User = Depends(auth.admin_only),
     db: Session = Depends(get_db),
 ):
@@ -253,7 +253,7 @@ def edit_client(
 @router.get("/clients/{name}/install")
 def install_commands(
     request: Request,
-    name: str = Path(..., pattern=auth.CLIENT_NAME),
+    name: str = Path(..., pattern=auth.CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX),
     agent_name: str | None = Query(default=None, pattern=AGENT_NAME),
     actor: User = Depends(auth.admin_only),
     db: Session = Depends(get_db),

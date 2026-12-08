@@ -39,7 +39,7 @@ async def upstream_error(request, exc):
 
 
 class NewClient(BaseModel):
-    name: str = Field(pattern=CLIENT_NAME)
+    name: str = Field(pattern=CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX)
 
 
 @app.get("/health")
@@ -132,7 +132,7 @@ def client_agents(
     dependencies=[Depends(auth.admin_only)],
 )
 def assign_agent(
-    name: str = Path(..., pattern=CLIENT_NAME),
+    name: str = Path(..., pattern=CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX),
     agent_id: str = Path(..., pattern=AGENT_ID),
 ):
     wazuh.assign_agent(agent_id, name)
@@ -229,7 +229,7 @@ _recent_calls = defaultdict(deque)
 
 
 class HelloRequest(BaseModel):
-    client: str = Field(pattern=CLIENT_NAME)
+    client: str = Field(pattern=CLIENT_NAME, max_length=auth.CLIENT_NAME_MAX)
     ip: str = Field(max_length=45)
 
 

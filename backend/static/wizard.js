@@ -58,7 +58,7 @@
 
   async function createClient() {
     const d = await act("POST", "/admin/clients", {
-      name: $("wiz-id").value.trim().toLowerCase(),
+      name: $("wiz-id").value.trim(),
       display_name: $("wiz-name").value.trim() || null,
     });
     if (!d || !d.name) return;

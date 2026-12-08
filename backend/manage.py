@@ -35,7 +35,7 @@ def create_user(a):
 
 def approve(a):
     """Approve machines (Wazuh agent ids) for a client, same as the admin page button."""
-    if not re.match(auth.CLIENT_NAME, a.client):
+    if not auth.valid_client_name(a.client):
         sys.exit("Invalid client name")
     with SessionLocal() as db:
         for agent_id in a.agent_ids:
@@ -51,7 +51,7 @@ def approve(a):
 
 
 def grant(a):
-    if not re.match(auth.CLIENT_NAME, a.client):
+    if not auth.valid_client_name(a.client):
         sys.exit("Invalid client name")
     with SessionLocal() as db:
         u = db.query(User).filter_by(username=a.username).first()

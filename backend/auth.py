@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 
 import jwt
 from argon2 import PasswordHasher
@@ -13,7 +14,15 @@ from db import User, get_db
 ALGORITHM = "HS256"
 TOKEN_MINUTES = 60
 ROLES = ("admin", "analyst", "client")
-CLIENT_NAME = r"^[a-z0-9-]{1,40}$"
+# Client id = the Wazuh group name. Wazuh allows letters, digits, "_", "-" and "." (max 255),
+# so real groups like "Client_Bunna" must pass. We cap at 40 and require at least one
+# non-dot character, so "." and ".." (path tricks) are always rejected.
+CLIENT_NAME = r"^[A-Za-z0-9_.-]*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+CLIENT_NAME_MAX = 40
+
+
+def valid_client_name(name):
+    return isinstance(name, str) and len(name) <= CLIENT_NAME_MAX and re.fullmatch(CLIENT_NAME, name) is not None
 
 ph = PasswordHasher()
 # Used so a wrong username takes as long as a wrong password (no user guessing by timing).
@@ -82,7 +91,7 @@ def allowed_clients(user):
 
 
 def client_access(
-    name: str = Path(..., pattern=CLIENT_NAME),
+    name: str = Path(..., pattern=CLIENT_NAME, max_length=CLIENT_NAME_MAX),
     user: User = Depends(current_user),
 ):
     # 404 (not 403) so people can't probe which client names exist.
