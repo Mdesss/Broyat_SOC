@@ -420,9 +420,10 @@ def secs(t):
 
 
 def shuffle_exec(wf_id, wf_name, ip, alert_doc, t_start, ok, actions):
-    arg = {"severity": 3, "pretext": "WAZUH Alert", "title": alert_doc["rule"]["description"],
+    # Same shape as the real Wazuh -> Shuffle message (checked 2026-12-08): all_fields is Python-style text.
+    arg = {"severity": "3", "pretext": "WAZUH Alert", "title": alert_doc["rule"]["description"],
            "text": alert_doc.get("full_log", ""), "rule_id": alert_doc["rule"]["id"],
-           "timestamp": alert_doc["timestamp"], "id": alert_doc["id"], "all_fields": alert_doc}
+           "timestamp": alert_doc["timestamp"], "id": alert_doc["id"], "all_fields": str(alert_doc)}
     results, t = [], t_start
     for i, (label, app) in enumerate(actions):
         t2 = t + dt.timedelta(seconds=rnd.randint(1, 3))
@@ -453,15 +454,14 @@ def find(rule_id, ip):
     return next(d for d in docs if d["rule"]["id"] == rule_id and d.get("data", {}).get("srcip") == ip)
 
 
-SSH_ACTIONS = [("Parse alert", "Shuffle Tools"), ("Block IP on pfSense P2", "http"),
-               ("Create TheHive alert", "TheHive"), ("Notify Telegram BroyatSOC", "Telegram")]
-WEB_ACTIONS = [("Parse alert", "Shuffle Tools"), ("Layer 1: block IP on pfSense P2", "http"),
-               ("Layer 2: create TheHive case", "TheHive"), ("Notify Telegram BroyatSOC", "Telegram")]
+# Real step labels of the lab workflows (checked 2026-12-08).
+SSH_ACTIONS = [("Block_ip_firewall", "http"), ("thehive_alert", "TheHive"), ("telegram_notify", "Telegram")]
+WEB_ACTIONS = [("block_ip_p2", "http"), ("thehive_case", "TheHive"), ("telegram_notify", "Telegram")]
 
 ex1 = shuffle_exec(WF_SSH, "SSH brute force", KALI, find("100100", KALI), t_s1 + dt.timedelta(seconds=2), True, SSH_ACTIONS)
 ex3 = shuffle_exec(WF_SSH, "SSH brute force", OLD_ATTACKER, find("100100", OLD_ATTACKER), t_s3 + dt.timedelta(seconds=2), True, SSH_ACTIONS)
 ex2 = shuffle_exec(WF_WEB, "Web attack - 2 layer response", WEB_ATTACKER, find("100211", WEB_ATTACKER), t_s2 + dt.timedelta(seconds=2), True, WEB_ACTIONS)
-ex4 = shuffle_exec(WF_WEB, "Web attack - 2 layer response", FAILED_ATTACKER, find("100210", FAILED_ATTACKER), t_s4 + dt.timedelta(seconds=2), False, WEB_ACTIONS[:2])
+ex4 = shuffle_exec(WF_WEB, "Web attack - 2 layer response", FAILED_ATTACKER, find("100210", FAILED_ATTACKER), t_s4 + dt.timedelta(seconds=2), False, WEB_ACTIONS[:1])  # the block step fails
 
 
 # ---------------------------------------------------------------- TheHive

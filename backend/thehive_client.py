@@ -80,7 +80,7 @@ def _slim(kind, it):
 
 
 def _steps(kind, tag, start=0, size=25, since_ms=None):
-    # VERIFY TOMORROW: TheHive 5 query syntax: {"_name":"filter","_eq":{"_field":"tags","_value":...}},
+    # Verified on TheHive 5.7.8 (tag filter returns the client-b items): {"_name":"filter","_eq":{"_field":"tags","_value":...}},
     # {"_name":"sort","_fields":[{"_createdAt":"desc"}]}, {"_name":"page","from":0,"to":25,"extraData":[...]}.
     flt = {"_eq": {"_field": "tags", "_value": tag}}
     if since_ms is not None:
@@ -136,9 +136,8 @@ def counts(client):
 def items_for_ip(client, ip, hours=72):
     """Alerts and cases of a client that mention this IP (title, description or tags).
 
-    VERIFY TOMORROW: this assumes the Shuffle workflows write the attacker IP into the
-    alert/case title or description (ours do: "SSH brute force from <ip>"). If they only
-    add it as an observable, switch to a listObservable query.
+    Verified on the lab: alert titles have no IP ("SSH brute force on ubuntu") but the
+    descriptions do ("Attacker 172.20.10.3 was blocked ..."), and case titles have it too.
     """
     since = int((dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).timestamp() * 1000)
     out = []

@@ -2,9 +2,9 @@
  {
   "type": "workflow",
   "status": "FINISHED",
-  "start": "48792029-ca82-057d-9112-42e9279c154c",
-  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"Multiple SQL injection attempts from 203.0.113.45\", \"text\": \"203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"\", \"rule_id\": \"100211\", \"timestamp\": \"2026-11-30T06:33:25.654+0000\", \"id\": \"1796020405.1021372\", \"all_fields\": {\"timestamp\": \"2026-11-30T06:33:25.654+0000\", \"rule\": {\"level\": 12, \"description\": \"Multiple SQL injection attempts from 203.0.113.45\", \"id\": \"100211\", \"firedtimes\": 30, \"mail\": true, \"groups\": [\"local\", \"web\", \"accesslog\", \"attack\", \"sql_injection\"], \"mitre\": {\"id\": [\"T1190\"], \"tactic\": [\"Initial Access\"], \"technique\": [\"Exploit Public-Facing Application\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1796020405.1021372\", \"decoder\": {\"name\": \"web-accesslog\"}, \"location\": \"/var/log/apache2/access.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-30T06:33:25.654Z\", \"data\": {\"protocol\": \"GET\", \"srcip\": \"203.0.113.45\", \"id\": \"200\", \"url\": \"/dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit\"}, \"full_log\": \"203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"\"}}",
-  "execution_id": "27b1f04b-4e96-46ec-5003-c486114d9e0b",
+  "start": "5f277713-af39-23c1-ac4e-53f4416b68a7",
+  "execution_argument": "{\"severity\": \"3\", \"pretext\": \"WAZUH Alert\", \"title\": \"Multiple SQL injection attempts from 203.0.113.45\", \"text\": \"203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"\", \"rule_id\": \"100211\", \"timestamp\": \"2026-11-30T06:33:25.654+0000\", \"id\": \"1796020405.1021372\", \"all_fields\": \"{'timestamp': '2026-11-30T06:33:25.654+0000', 'rule': {'level': 12, 'description': 'Multiple SQL injection attempts from 203.0.113.45', 'id': '100211', 'firedtimes': 30, 'mail': True, 'groups': ['local', 'web', 'accesslog', 'attack', 'sql_injection'], 'mitre': {'id': ['T1190'], 'tactic': ['Initial Access'], 'technique': ['Exploit Public-Facing Application']}}, 'agent': {'id': '002', 'name': 'ubuntu', 'ip': '100.100.100.112'}, 'manager': {'name': 'wazuh-server'}, 'id': '1796020405.1021372', 'decoder': {'name': 'web-accesslog'}, 'location': '/var/log/apache2/access.log', 'input': {'type': 'log'}, '@timestamp': '2026-11-30T06:33:25.654Z', 'data': {'protocol': 'GET', 'srcip': '203.0.113.45', 'id': '200', 'url': \\\"/dvwa/vulnerabilities/sqli/?id=1'+AND+SLEEP(5)--+&Submit=Submit\\\"}, 'full_log': '203.0.113.45 - - [30/Nov/2026:06:33:25 +0000] \\\"GET /dvwa/vulnerabilities/sqli/?id=1\\\\'+AND+SLEEP(5)--+&Submit=Submit HTTP/1.1\\\" 200 1673 \\\"-\\\" \\\"sqlmap/1.8.11#stable (https://sqlmap.org)\\\"'}\"}",
+  "execution_id": "14795b9a-f939-ba0a-c049-419e8d9da805",
   "execution_source": "webhook",
   "execution_org": "shuffle",
   "workflow_id": "17cffba6-0a1e-4192-8400-dba7181b2333",
@@ -14,59 +14,47 @@
    "description": "",
    "org_id": "shuffle"
   },
-  "last_node": "b36c6067-63fa-d84d-5b52-2db83f451277",
-  "authorization": "14505a2f-3b7a-9c57-e5e7-758e1f971eef",
+  "last_node": "526055c6-d599-c529-4879-2029ca82057d",
+  "authorization": "97d092bc-d108-5e37-f82b-e17ff1f40bee",
   "result": "{\"success\": true, \"reason\": \"\"}",
   "started_at": 1796020407,
-  "completed_at": 1796020415,
+  "completed_at": 1796020414,
   "project_id": "shuffle",
   "results": [
    {
     "action": {
-     "label": "Parse alert",
-     "app_name": "Shuffle Tools",
-     "id": "48792029-ca82-057d-9112-42e9279c154c"
+     "label": "block_ip_p2",
+     "app_name": "http",
+     "id": "5f277713-af39-23c1-ac4e-53f4416b68a7"
     },
-    "execution_id": "27b1f04b-4e96-46ec-5003-c486114d9e0b",
+    "execution_id": "14795b9a-f939-ba0a-c049-419e8d9da805",
     "result": "{\"success\": true, \"reason\": \"\"}",
     "started_at": 1796020407,
-    "completed_at": 1796020409,
+    "completed_at": 1796020410,
     "status": "SUCCESS"
    },
    {
     "action": {
-     "label": "Layer 1: block IP on pfSense P2",
-     "app_name": "http",
-     "id": "14795b9a-f939-ba0a-c049-419e8d9da805"
+     "label": "thehive_case",
+     "app_name": "TheHive",
+     "id": "279c154c-7560-bca6-9757-31b9837d0f89"
     },
-    "execution_id": "27b1f04b-4e96-46ec-5003-c486114d9e0b",
+    "execution_id": "14795b9a-f939-ba0a-c049-419e8d9da805",
     "result": "{\"success\": true, \"reason\": \"\"}",
-    "started_at": 1796020409,
+    "started_at": 1796020410,
     "completed_at": 1796020411,
     "status": "SUCCESS"
    },
    {
     "action": {
-     "label": "Layer 2: create TheHive case",
-     "app_name": "TheHive",
-     "id": "f5bfcee4-01c1-191b-c886-4350e4caed98"
+     "label": "telegram_notify",
+     "app_name": "Telegram",
+     "id": "526055c6-d599-c529-4879-2029ca82057d"
     },
-    "execution_id": "27b1f04b-4e96-46ec-5003-c486114d9e0b",
+    "execution_id": "14795b9a-f939-ba0a-c049-419e8d9da805",
     "result": "{\"success\": true, \"reason\": \"\"}",
     "started_at": 1796020411,
     "completed_at": 1796020414,
-    "status": "SUCCESS"
-   },
-   {
-    "action": {
-     "label": "Notify Telegram BroyatSOC",
-     "app_name": "Telegram",
-     "id": "b36c6067-63fa-d84d-5b52-2db83f451277"
-    },
-    "execution_id": "27b1f04b-4e96-46ec-5003-c486114d9e0b",
-    "result": "{\"success\": true, \"reason\": \"\"}",
-    "started_at": 1796020414,
-    "completed_at": 1796020415,
     "status": "SUCCESS"
    }
   ]
@@ -74,9 +62,9 @@
  {
   "type": "workflow",
   "status": "ABORTED",
-  "start": "9358f49f-8368-fa53-1792-b4a31692eb20",
-  "execution_argument": "{\"severity\": 3, \"pretext\": \"WAZUH Alert\", \"title\": \"Gobuster directory brute force from 192.0.2.77\", \"text\": \"192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"\", \"rule_id\": \"100210\", \"timestamp\": \"2026-11-30T03:00:30.031+0000\", \"id\": \"1796007630.1029592\", \"all_fields\": {\"timestamp\": \"2026-11-30T03:00:30.031+0000\", \"rule\": {\"level\": 10, \"description\": \"Gobuster directory brute force from 192.0.2.77\", \"id\": \"100210\", \"firedtimes\": 13, \"mail\": false, \"groups\": [\"local\", \"web\", \"accesslog\", \"web_scan\"], \"mitre\": {\"id\": [\"T1595.003\"], \"tactic\": [\"Reconnaissance\"], \"technique\": [\"Wordlist Scanning\"]}}, \"agent\": {\"id\": \"002\", \"name\": \"ubuntu\", \"ip\": \"100.100.100.112\"}, \"manager\": {\"name\": \"wazuh-server\"}, \"id\": \"1796007630.1029592\", \"decoder\": {\"name\": \"web-accesslog\"}, \"location\": \"/var/log/apache2/access.log\", \"input\": {\"type\": \"log\"}, \"@timestamp\": \"2026-11-30T03:00:30.031Z\", \"data\": {\"protocol\": \"GET\", \"srcip\": \"192.0.2.77\", \"id\": \"404\", \"url\": \"/dvwa/secret\"}, \"full_log\": \"192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"\"}}",
-  "execution_id": "db3859cc-159d-3d45-ff21-10324ee47216",
+  "start": "5b522db8-3f45-1277-1877-cf63f5bfcee4",
+  "execution_argument": "{\"severity\": \"3\", \"pretext\": \"WAZUH Alert\", \"title\": \"Gobuster directory brute force from 192.0.2.77\", \"text\": \"192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"\", \"rule_id\": \"100210\", \"timestamp\": \"2026-11-30T03:00:30.031+0000\", \"id\": \"1796007630.1029592\", \"all_fields\": \"{'timestamp': '2026-11-30T03:00:30.031+0000', 'rule': {'level': 10, 'description': 'Gobuster directory brute force from 192.0.2.77', 'id': '100210', 'firedtimes': 13, 'mail': False, 'groups': ['local', 'web', 'accesslog', 'web_scan'], 'mitre': {'id': ['T1595.003'], 'tactic': ['Reconnaissance'], 'technique': ['Wordlist Scanning']}}, 'agent': {'id': '002', 'name': 'ubuntu', 'ip': '100.100.100.112'}, 'manager': {'name': 'wazuh-server'}, 'id': '1796007630.1029592', 'decoder': {'name': 'web-accesslog'}, 'location': '/var/log/apache2/access.log', 'input': {'type': 'log'}, '@timestamp': '2026-11-30T03:00:30.031Z', 'data': {'protocol': 'GET', 'srcip': '192.0.2.77', 'id': '404', 'url': '/dvwa/secret'}, 'full_log': '192.0.2.77 - - [30/Nov/2026:03:00:30 +0000] \\\"GET /dvwa/secret HTTP/1.1\\\" 404 437 \\\"-\\\" \\\"gobuster/3.6\\\"'}\"}",
+  "execution_id": "5003c486-114d-9e0b-b36c-606763fad84d",
   "execution_source": "webhook",
   "execution_org": "shuffle",
   "workflow_id": "17cffba6-0a1e-4192-8400-dba7181b2333",
@@ -86,35 +74,23 @@
    "description": "",
    "org_id": "shuffle"
   },
-  "last_node": "6beb0f16-db99-d650-2d08-0e16c5b60af7",
-  "authorization": "a0cd4ddd-8cde-d86f-ef8d-ccf5a6608301",
+  "last_node": "5b522db8-3f45-1277-1877-cf63f5bfcee4",
+  "authorization": "e5e7758e-1f97-1eef-27b1-f04b4e9646ec",
   "result": "{\"success\": false, \"reason\": \"Timeout connecting to 172.20.10.9:443\"}",
   "started_at": 1796007632,
-  "completed_at": 1796007637,
+  "completed_at": 1796007633,
   "project_id": "shuffle",
   "results": [
    {
     "action": {
-     "label": "Parse alert",
-     "app_name": "Shuffle Tools",
-     "id": "9358f49f-8368-fa53-1792-b4a31692eb20"
-    },
-    "execution_id": "db3859cc-159d-3d45-ff21-10324ee47216",
-    "result": "{\"success\": true, \"reason\": \"\"}",
-    "started_at": 1796007632,
-    "completed_at": 1796007635,
-    "status": "SUCCESS"
-   },
-   {
-    "action": {
-     "label": "Layer 1: block IP on pfSense P2",
+     "label": "block_ip_p2",
      "app_name": "http",
-     "id": "6beb0f16-db99-d650-2d08-0e16c5b60af7"
+     "id": "5b522db8-3f45-1277-1877-cf63f5bfcee4"
     },
-    "execution_id": "db3859cc-159d-3d45-ff21-10324ee47216",
+    "execution_id": "5003c486-114d-9e0b-b36c-606763fad84d",
     "result": "{\"success\": false, \"reason\": \"Timeout connecting to 172.20.10.9:443\"}",
-    "started_at": 1796007635,
-    "completed_at": 1796007637,
+    "started_at": 1796007632,
+    "completed_at": 1796007633,
     "status": "FAILURE"
    }
   ]

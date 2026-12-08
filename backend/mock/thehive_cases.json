@@ -1,9 +1,9 @@
 [
  {
-  "_id": "~41068817",
+  "_id": "~41615553",
   "_type": "Case",
   "_createdBy": "shuffle@broyat.local",
-  "_createdAt": 1796020414000,
+  "_createdAt": 1796020411000,
   "tlp": 2,
   "tlpLabel": "AMBER",
   "pap": 2,
@@ -14,7 +14,7 @@
   "description": "Gobuster directory brute force (rule 100210) followed by multiple SQL injection attempts (rule 100211, level 12) against DVWA on agent 002.\nAttacker IP: 203.0.113.45\nLayer 1: IP blocked on pfSense P2. Layer 2: this case.",
   "severity": 3,
   "severityLabel": "HIGH",
-  "startDate": 1796020414000,
+  "startDate": 1796020411000,
   "tags": [
    "client-b",
    "web-attack",
@@ -33,10 +33,10 @@
     "total": 1
    }
   },
-  "newDate": 1796020414000
+  "newDate": 1796020411000
  },
  {
-  "_id": "~41962961",
+  "_id": "~41038977",
   "_type": "Case",
   "_createdBy": "shuffle@broyat.local",
   "_createdAt": 1795867200000,
@@ -69,7 +69,7 @@
   "newDate": 1795867200000
  },
  {
-  "_id": "~41308016",
+  "_id": "~41343686",
   "_type": "Case",
   "_createdBy": "shuffle@broyat.local",
   "_createdAt": 1795780800000,

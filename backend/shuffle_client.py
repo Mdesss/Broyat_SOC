@@ -2,6 +2,7 @@
 
 Read-only towards Shuffle: we never change a workflow.
 """
+import ast
 import datetime as dt
 import ipaddress
 import json
@@ -73,21 +74,43 @@ def _ip_ok(v):
         return None
 
 
-def attacker_ip(argument):
-    """Find the attacker IP in an execution argument (the alert Wazuh sent to the webhook).
+def _argument(argument):
+    """The execution argument as a dict, with all_fields as a dict too (or {}).
 
-    VERIFY TOMORROW: Wazuh's Shuffle integration sends {"all_fields": <alert>, ...}, so the IP
-    is at all_fields.data.srcip. We also accept data.srcip / srcip at the top level, and as a
-    last resort the first IPv4 address in the text.
+    Verified on the real server: Wazuh's integration sends {"severity", "pretext", "title", "text",
+    "rule_id", "timestamp", "id", "all_fields"}, and all_fields arrives as TEXT in Python style
+    ("{'rule': {'level': 10, ...}}"), not as JSON. ast.literal_eval only reads plain values
+    (dicts, strings, numbers), it never runs code, so it is safe on this untrusted text.
     """
-    if not argument:
-        return None
     obj = argument
     if isinstance(argument, str):
         try:
             obj = json.loads(argument)
         except ValueError:
-            obj = None
+            return None
+    if not isinstance(obj, dict):
+        return None
+    af = obj.get("all_fields")
+    if isinstance(af, str) and len(af) < 200_000:
+        try:
+            af = json.loads(af)
+        except ValueError:
+            try:
+                af = ast.literal_eval(af)
+            except (ValueError, SyntaxError, MemoryError, RecursionError):
+                af = None
+    return {**obj, "all_fields": af if isinstance(af, dict) else {}}
+
+
+def attacker_ip(argument):
+    """Find the attacker IP in an execution argument (the alert Wazuh sent to the webhook).
+
+    First all_fields.data.srcip (the real alert field), then data.srcip / srcip at the top level,
+    and only as a last resort the first IPv4 address in the text.
+    """
+    if not argument:
+        return None
+    obj = _argument(argument)
     if isinstance(obj, dict):
         for path in (("all_fields", "data", "srcip"), ("data", "srcip"), ("srcip",), ("ip",),
                      ("all_fields", "data", "win", "eventdata", "ipAddress")):
@@ -101,13 +124,11 @@ def attacker_ip(argument):
 
 
 def _rule(argument):
-    try:
-        obj = json.loads(argument) if isinstance(argument, str) else argument
-    except ValueError:
+    obj = _argument(argument)
+    if not obj:
         return None
-    if not isinstance(obj, dict):
-        return None
-    rule = ((obj.get("all_fields") or {}).get("rule")) or {}
+    rule = obj["all_fields"].get("rule")
+    rule = rule if isinstance(rule, dict) else {}
     return {"id": str(rule.get("id") or obj.get("rule_id") or "") or None,
             "level": rule.get("level"), "description": rule.get("description") or obj.get("title")}
 
