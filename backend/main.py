@@ -467,7 +467,7 @@ def health_upstreams():
         results.update(ping())
     if settings.DEMO_MODE:
         results = {k: ("demo" if v == "ok" else "demo: " + v) for k, v in results.items()}
-    return {"demo": settings.DEMO_MODE, "systems": results}
+    return {"demo": settings.DEMO_MODE, "systems": results, "firewall": settings.PFSENSE_NAME}
 
 
 # Order matters: client_access (404 for a wrong client) runs before staff_only (403).

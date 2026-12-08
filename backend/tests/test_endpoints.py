@@ -1,6 +1,8 @@
 """Every endpoint answers 200 with the final response shape (DEMO_MODE)."""
 import pytest
 
+import settings
+
 C = "/clients/client-b"
 
 
@@ -197,4 +199,5 @@ def test_health_upstreams(as_user):
     assert h["demo"] is True
     assert set(h["systems"]) == {"Wazuh", "Wazuh indexer", "TheHive", "Shuffle", "pfSense"}
     assert set(h["systems"].values()) == {"demo"}
+    assert h["firewall"] == settings.PFSENSE_NAME  # top-bar label (e.g. "P2")
     assert as_user("analyst").get("/health/upstreams").status_code == 403

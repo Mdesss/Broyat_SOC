@@ -89,7 +89,7 @@ const T = {
     admin_sub: "Users, machines waiting for approval, audit log", add_client: "Add client",
     health: "Connections", health_sub: "Can the dashboard reach each system?", users: "Users", audit: "Audit log",
     pending: "Machines waiting for approval", new_user: "New user",
-    h_ok: "Connected", h_demo: "Demo data", h_fail: "Problem",
+    h_ok: "Connected", h_demo: "Demo data", h_fail: "Problem", h_wait: "Checking", upstat: "Connected systems",
     err_reach: "Can't reach {sys} — retrying", err_generic: "Something went wrong ({code}) — retrying",
     err_retry: "We try again automatically every 30 seconds.",
     plain_password_guessing: "Someone kept trying to guess the password on {agent}.",
@@ -186,7 +186,7 @@ const T = {
     admin_sub: "អ្នកប្រើប្រាស់ ម៉ាស៊ីនរង់ចាំការអនុម័ត កំណត់ហេតុសវនកម្ម", add_client: "បន្ថែមអតិថិជន",
     health: "ការតភ្ជាប់", health_sub: "តើផ្ទាំងគ្រប់គ្រងអាចភ្ជាប់ទៅប្រព័ន្ធនីមួយៗបានទេ?", users: "អ្នកប្រើប្រាស់", audit: "កំណត់ហេតុសវនកម្ម",
     pending: "ម៉ាស៊ីនកំពុងរង់ចាំការអនុម័ត", new_user: "អ្នកប្រើប្រាស់ថ្មី",
-    h_ok: "បានតភ្ជាប់", h_demo: "ទិន្នន័យសាកល្បង", h_fail: "មានបញ្ហា",
+    h_ok: "បានតភ្ជាប់", h_demo: "ទិន្នន័យសាកល្បង", h_fail: "មានបញ្ហា", h_wait: "កំពុងពិនិត្យ", upstat: "ប្រព័ន្ធដែលបានតភ្ជាប់",
     err_reach: "មិនអាចភ្ជាប់ទៅ {sys} — កំពុងព្យាយាមម្តងទៀត", err_generic: "មានបញ្ហា ({code}) — កំពុងព្យាយាមម្តងទៀត",
     err_retry: "យើងព្យាយាមម្តងទៀតដោយស្វ័យប្រវត្តិរៀងរាល់ ៣០ វិនាទី។",
     plain_password_guessing: "មាននរណាម្នាក់ព្យាយាមទាយពាក្យសម្ងាត់នៅលើ {agent} ម្តងហើយម្តងទៀត។",
@@ -589,6 +589,7 @@ function loadPage() {
   const fn = LOADERS[current];
   if (fn && (clientName() || current === "story" || current === "admin")) fn(routeArg);
   stampUpdated();
+  refreshUpstat();
 }
 function stampUpdated() {
   $("updated-at").textContent = new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -625,6 +626,31 @@ function logout() {
   $("user-pop").classList.add("hide");
   $("u").focus();
 }
+// Top-bar status strip (admin): Wazuh / TheHive / Shuffle / P2. Icon shape + name, never color alone.
+let upLast = 0, upData = null;
+const UP_PARTS = [["Wazuh", ["Wazuh", "Wazuh indexer"]], ["TheHive", ["TheHive"]], ["Shuffle", ["Shuffle"]], [null, ["pfSense"]]];
+function renderUpstat() {
+  const box = $("upstat");
+  box.replaceChildren();
+  UP_PARTS.forEach(([label, keys]) => {
+    const name = label || (upData && upData.firewall) || "P2";
+    const vals = upData ? keys.map((k) => upData.systems[k]).filter((v) => v !== undefined) : [];
+    const bad = vals.find((v) => v !== "ok" && v !== "demo");
+    const st = !upData ? "wait" : bad !== undefined ? "fail" : vals.includes("demo") ? "demo" : "ok";
+    const pill = el("span", "up " + st);
+    pill.append(icon({ ok: "check-circle", fail: "alert-triangle", demo: "flask", wait: "clock" }[st], "sm"), el("span", "", name));
+    pill.title = name + ": " + t("h_" + st) + (bad ? " (" + errText({ detail: String(bad).replace(/^demo: /, "") }) + ")" : "");
+    pill.setAttribute("aria-label", pill.title);
+    box.appendChild(pill);
+  });
+}
+async function refreshUpstat(force) {
+  if (!isAdmin() || (!force && Date.now() - upLast < 55000)) return;
+  upLast = Date.now();
+  try { upData = await getJSON("/health/upstreams"); } catch (e) { upData = null; }
+  renderUpstat();
+}
+
 async function loadConfig() {
   try {
     const r = await fetch("/config");
@@ -656,6 +682,8 @@ async function start() {
   $("who-role").textContent = me.role;
   $("login-view").classList.add("hide");
   $("app-view").classList.remove("hide");
+  upData = null; upLast = 0;
+  if (isAdmin()) renderUpstat();
   route();
   startRefresh();
 }
@@ -677,7 +705,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("login-form").addEventListener("submit", login);
   $("out").addEventListener("click", logout);
-  $("refresh").addEventListener("click", loadPage);
+  $("refresh").addEventListener("click", () => { upLast = 0; loadPage(); });
   $("client").addEventListener("change", () => {
     store("client", clientName());
     document.querySelectorAll("[data-loaded]").forEach((b) => { delete b.dataset.loaded; });
@@ -692,6 +720,7 @@ document.addEventListener("DOMContentLoaded", () => {
     store("lang", lang);
     applyLang();
     if (token) { document.querySelectorAll("[data-loaded]").forEach((x) => { delete x.dataset.loaded; }); route(); }
+    if (token && isAdmin()) renderUpstat();
   }));
   $("nav-toggle").addEventListener("click", () => {
     const c = document.body.classList.toggle("nav-collapsed");
