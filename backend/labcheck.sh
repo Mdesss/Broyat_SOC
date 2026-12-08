@@ -76,14 +76,15 @@ if tcp_open "$P2_HOST" 443; then line UP required "P2 firewall ($P2_HOST:443)" "
 else line DOWN required "P2 firewall ($P2_HOST:443)" "TCP 443 closed" "Turn on the P2 VM. If it is on, check its WAN IP did not change (pfSense console, option 'Interfaces')."; fi
 
 # Agents, via the Wazuh API (credentials go to curl on stdin, never on the command line)
-if [ -z "$WAZUH_API_USER" ] || [ -z "$WAZUH_API_PASSWORD" ]; then
-  line UNKNOWN required "Ubuntu client (agent $UBUNTU_AGENT)" "WAZUH_API_USER/PASSWORD empty in .env" "Fill those two lines in backend/.env"
-  line UNKNOWN optional "Windows client" "WAZUH_API_USER/PASSWORD empty in .env"
+if [ -z "$WAZUH_API_USER" ] || [ -z "$WAZUH_API_PASSWORD" ] || [ "$WAZUH_API_PASSWORD" = "change-me" ]; then
+  line UNKNOWN required "Ubuntu client (agent $UBUNTU_AGENT)" "WAZUH_API_USER/PASSWORD not filled in .env yet" "Fill those two lines in backend/.env"
+  line UNKNOWN optional "Windows client" "WAZUH_API_USER/PASSWORD not filled in .env yet"
 else
   TOKEN="$(printf 'user = "%s:%s"\n' "$WAZUH_API_USER" "$WAZUH_API_PASSWORD" | \
            curl -sk --connect-timeout "$T" --max-time "$T" -K - -X POST "$WAZUH_API_URL/security/user/authenticate?raw=true" 2>/dev/null || true)"
   AGENTS=""
-  if [ -n "$TOKEN" ] && [ "${#TOKEN}" -gt 40 ]; then
+  case "$TOKEN" in eyJ*.*.*) ;; *) TOKEN="" ;; esac  # real token = JWT; an error reply is JSON
+  if [ -n "$TOKEN" ]; then
     AGENTS="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | \
               curl -sk --connect-timeout "$T" --max-time "$T" -K - "$WAZUH_API_URL/agents?select=id,name,status,os.platform&limit=500" 2>/dev/null || true)"
   fi
@@ -98,16 +99,18 @@ import json, sys
 try:
     items = json.load(sys.stdin)["data"]["affected_items"]
 except Exception:
-    print("parse-error none"); sys.exit()
+    print("unreadable none"); sys.exit()
 u = next((a for a in items if a.get("id") == sys.argv[1]), None)
 w = next((a for a in items if (a.get("os") or {}).get("platform") == "windows"), None)
 print((u or {}).get("status", "missing"), ((w["id"] + ":" + w.get("status", "?")) if w else "none"))
 ' "$UBUNTU_AGENT")
 EOF
     if [ "$U_STATUS" = "active" ]; then line UP required "Ubuntu client (agent $UBUNTU_AGENT)" "agent active"
+    elif [ "$U_STATUS" = "unreadable" ]; then line UNKNOWN required "Ubuntu client (agent $UBUNTU_AGENT)" "could not read the agent list from the Wazuh API" "Check WAZUH_API_USER/PASSWORD in .env, then run this again"
     else line DOWN required "Ubuntu client (agent $UBUNTU_AGENT)" "agent status: $U_STATUS" "Turn on the Ubuntu VM, or on it run: sudo systemctl restart wazuh-agent"; fi
     case "$W_INFO" in
-      none) line UNKNOWN optional "Windows client" "no Windows agent registered" ;;
+      none) if [ "$U_STATUS" = "unreadable" ]; then line UNKNOWN optional "Windows client" "could not read the agent list"
+            else line UNKNOWN optional "Windows client" "no Windows agent registered"; fi ;;
       *:active) line UP optional "Windows client (agent ${W_INFO%%:*})" "agent active" ;;
       *) line DOWN optional "Windows client (agent ${W_INFO%%:*})" "agent status: ${W_INFO#*:}" "Turn on the Windows VM" ;;
     esac
