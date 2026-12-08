@@ -393,8 +393,7 @@ def top_attackers(agent_ids, hours=24, size=10):
         "size": 0,
         "query": _base_query(agent_ids, hours),
         "aggs": {"ips": {
-            # VERIFY TOMORROW: data.srcip must be a keyword field in the wazuh-alerts template
-            # (it is in the stock Wazuh 4.x template). If the indexer answers 400, use "data.srcip.keyword".
+            # Verified on the real indexer (2026-12-08): data.srcip is a keyword field, terms works.
             "terms": {"field": "data.srcip", "size": size},
             "aggs": {"max_level": {"max": {"field": "rule.level"}},
                      "last_seen": {"max": {"field": "@timestamp"}}},

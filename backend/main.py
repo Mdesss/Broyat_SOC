@@ -602,10 +602,11 @@ def _collapse(alerts, gap=1800):
     return events
 
 
-def _step_time(run, word):
-    """End time of the first successful workflow step whose label/app mentions word."""
+def _step_time(run, *words):
+    """End time of the first successful workflow step whose label/app mentions one of the words."""
     for st in run.get("steps") or []:
-        if word in f"{st.get('label')} {st.get('app')}".lower() and st.get("status") == "SUCCESS":
+        text = f"{st.get('label')} {st.get('app')}".lower()
+        if any(w in text for w in words) and st.get("status") == "SUCCESS":
             return st.get("ended_at")
     return None
 
@@ -662,7 +663,7 @@ def attack_story(
             blocked = ip in pfsense_client.blocked_ips()
             if blocked:
                 ok = sorted((r for r in runs if r["result"] == "success"), key=lambda r: r["started_at"] or "")
-                t_block = (_step_time(ok[0], "pfsense") or ok[0]["ended_at"]) if ok else None
+                t_block = (_step_time(ok[0], "block", "pfsense") or ok[0]["ended_at"]) if ok else None
                 events.append({"type": "block", "time": t_block,
                                "time_inferred": True, "firewall": settings.PFSENSE_NAME,
                                "table": pfsense_client.TABLE, "blocked_now": True})

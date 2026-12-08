@@ -51,8 +51,8 @@ def _link(kind, _id):
 
 
 def _observables(item):
-    # VERIFY TOMORROW: alerts carry "observableCount"; for cases we ask for
-    # extraData "observableStats" ({"total": n}). Either may be missing in your version.
+    # Verified on TheHive 5.7.8: alerts carry "observableCount"; cases have it null and
+    # give extraData "observableStats" ({"total": n}) when asked for.
     if isinstance(item.get("observableCount"), int):
         return item["observableCount"]
     stats = (item.get("extraData") or {}).get("observableStats") or {}
@@ -103,7 +103,7 @@ def list_items(client, kind, page=0, size=25):
 
 
 def _open(item):
-    # VERIFY TOMORROW: TheHive 5 "stage" is New / InProgress / Closed; older items may only have "status".
+    # Verified on TheHive 5.7.8: "stage" is New / InProgress / Closed. Older items may only have "status".
     stage = (item.get("stage") or "").lower()
     status = (item.get("status") or "").lower()
     if stage:

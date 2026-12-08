@@ -85,9 +85,8 @@ def _run(command):
     r = _http("POST", "/api/v2/diagnostics/command_prompt", json={"command": command})
     check(NAME, r)
     body = as_json(NAME, r)
-    # VERIFY TOMORROW: REST API v2 answers {"code":200,"status":"ok","response_id":"SUCCESS",
-    # "message":"","data":{"command":..., "output":...}}. The field name "output" is our best
-    # reading of the docs; we also accept "result"/"stdout" or a plain string in data.
+    # Verified on P2 (REST API v2): {"code":200,"status":"ok","response_id":"SUCCESS","message":"",
+    # "data":{"output": "...", "result_code": 0}}. "result"/"stdout"/plain string kept as fallbacks.
     if not isinstance(body, dict):
         raise UpstreamError(NAME, "bad-response")
     data = body.get("data")

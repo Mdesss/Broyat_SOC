@@ -42,7 +42,7 @@ def trigger(env_name, payload):
 
 
 # ---------------------------------------------------------------- executions
-# VERIFY TOMORROW: Shuffle status names. Seen: FINISHED, ABORTED, EXECUTING, WAITING. A workflow can be
+# Shuffle status names (FINISHED verified on the real server). A workflow can be
 # FINISHED even when one step failed; that shows up in "steps" (status FAILURE), not in the result.
 STATUS = {  # Shuffle execution status -> our result
     "FINISHED": "success",

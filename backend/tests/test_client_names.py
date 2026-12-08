@@ -89,3 +89,12 @@ def test_real_group_end_to_end(real_group):
     assert analyst(f"/clients/{REAL}/blocked").status_code == 200  # P2 belongs to this client
     assert owner(f"/clients/{REAL}/blocked").status_code == 200
     assert analyst("/clients/client-b/alerts").status_code == 404  # no access to the old name
+
+
+@pytest.mark.parametrize("label", ["Block_ip_firewall", "block_ip_p2", "Block IP on pfSense P2"])
+def test_block_step_found_by_real_labels(label):
+    """Real Shuffle step names (SSH: Block_ip_firewall, web: block_ip_p2) give the block time."""
+    import main
+    run = {"steps": [{"label": "thehive_alert", "app": "http", "status": "SUCCESS", "ended_at": "t1"},
+                     {"label": label, "app": "http", "status": "SUCCESS", "ended_at": "t2"}]}
+    assert main._step_time(run, "block", "pfsense") == "t2"
