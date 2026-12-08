@@ -161,9 +161,8 @@ def _slim(ex, wf_id):
 
 
 def executions(wf_id, limit=20):
-    # VERIFY TOMORROW: endpoint and shape. Shuffle 1.x: GET /api/v1/workflows/<id>/executions
-    # returns a JSON list. Newer builds may return {"executions": [...]} (handled) or use
-    # /api/v2/workflows/<id>/executions.
+    # Verified on the lab Shuffle: GET /api/v1/workflows/<id>/executions returns a JSON list (100 runs).
+    # A {"executions": [...]} object (newer builds) is also accepted.
     r = _http("GET", f"{settings.SHUFFLE_URL}/api/v1/workflows/{wf_id}/executions",
               headers={"Authorization": f"Bearer {settings.SHUFFLE_API_KEY}"})
     check(NAME, r)
