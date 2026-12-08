@@ -4,7 +4,7 @@ After=network-online.target broyat-api.service
 Wants=network-online.target
 
 [Service]
-User=broyat
+User=wazuh
 WorkingDirectory=/opt/Broyat_SOC/backend
 EnvironmentFile=/opt/Broyat_SOC/backend/.env
 ExecStart=/opt/Broyat_SOC/backend/venv/bin/python notifier.py
